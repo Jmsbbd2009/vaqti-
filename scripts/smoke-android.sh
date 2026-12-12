@@ -5,6 +5,7 @@ apk='android/app/build/outputs/apk/release/app-release.apk'
 package='uz.booleanteam.vaqti3'
 adb install -r "$apk"
 adb shell pm grant "$package" android.permission.ACCESS_COARSE_LOCATION
+adb shell pm grant "$package" android.permission.ACCESS_FINE_LOCATION
 adb logcat -c
 adb shell am start -W -n "$package/.MainActivity"
 sleep 20
