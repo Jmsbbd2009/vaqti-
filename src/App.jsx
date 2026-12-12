@@ -21,7 +21,7 @@ function StartupScreen() {
   useEffect(() => {
     const animation = Animated.loop(Animated.sequence([
       Animated.timing(pulse, { toValue: 1, duration: 850, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: .7, duration: 650, easing: Easing.inOut(Easing.sine), useNativeDriver: true })
+      Animated.timing(pulse, { toValue: .7, duration: 650, easing: Easing.inOut(Easing.sin), useNativeDriver: true })
     ]));
     animation.start();
     return () => animation.stop();
