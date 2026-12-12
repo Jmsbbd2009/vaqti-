@@ -28,3 +28,5 @@ Hisoblar mahalliy jadvaldan farq qilishi mumkin. Arabcha matn va transkripsiyani
 ## Ilova belgisi va ochilish
 
 Qora va oltin VAQTI logotipi ilova belgisi va boshlang‘ich ekranida ishlatiladi. Ilova ma’lumotlarni o‘qiyotganda logotip yumshoq animatsiya bilan ko‘rinadi. GitHub Actions mustaqil ishlaydigan release APK yig‘adi va JavaScript bundli APK ichida borligini tekshiradi.
+
+3.0.0 Android nashri `Vaqti Yangi` nomi va `uz.booleanteam.vaqti3` paket IDsi bilan chiqadi, shuning uchun eski debug ilovadan alohida o‘rnatiladi. Build Android emulatorda Metro serverisiz ochilib, ishlashda qolishi ham tekshiriladi. Eski Vaqti ilovasini telefoningizdan olib tashlashingiz mumkin.
