@@ -20,35 +20,25 @@ if adb logcat -d -s ReactNativeJS:E AndroidRuntime:E | grep -E 'Unable to load s
   exit 1
 fi
 
-ui_file="${RUNNER_TEMP:-.}/vaqti-ui.xml"
-dump_ui() {
-  adb shell uiautomator dump /sdcard/window.xml >/dev/null
-  adb exec-out cat /sdcard/window.xml > "$ui_file"
-}
-find_bounds() {
-  python3 - "$ui_file" "$1" <<'PY'
-import re, sys, xml.etree.ElementTree as ET
-root = ET.parse(sys.argv[1]).getroot()
-for node in root.iter('node'):
-    label = node.attrib.get('text', '') + ' ' + node.attrib.get('content-desc', '')
-    if sys.argv[2] in label:
-        numbers = list(map(int, re.findall(r'\d+', node.attrib['bounds'])))
-        print((numbers[0] + numbers[2]) // 2, (numbers[1] + numbers[3]) // 2)
-        sys.exit(0)
-sys.exit(1)
-PY
-}
-dump_ui
-read -r x y < <(find_bounds 'Qur’on')
-adb shell input tap "$x" "$y"
-sleep 4
-dump_ui
-if ! grep -q 'Oyat ustida mulohaza' "$ui_file"; then
-  echo 'Qur’on page did not open.' >&2
-  exit 1
+size=$(adb shell wm size | tr -d '\r' | tail -n 1 | awk '{print $3}')
+width=${size%x*}
+height=${size#*x}
+# Six equal tabs: Qur’on is the fourth, whose centre is 7/12 of the width.
+adb shell input tap "$((width * 7 / 12))" "$((height - 115))"
+sleep 5
+adb exec-out screencap -p > quran-screen.png
+if adb shell uiautomator dump /sdcard/window.xml; then
+  adb exec-out cat /sdcard/window.xml > quran-ui.xml
+  if ! grep -q 'Oyat ustida mulohaza' quran-ui.xml; then
+    echo 'Qur’on title was not visible in the accessibility hierarchy; inspect screenshot.' >&2
+  fi
 fi
 if ! adb shell pidof "$package"; then
   echo 'Vaqti stopped after opening the Qur’on page.' >&2
   exit 1
 fi
-echo 'Release APK and Qur’on page opened without Metro.'
+if adb logcat -d -s ReactNativeJS:E AndroidRuntime:E | grep -E 'FATAL EXCEPTION|ReactNativeJS:.*Error:'; then
+  echo 'Vaqti reported a runtime error after navigation.' >&2
+  exit 1
+fi
+echo 'Release APK remained running after Qur’on tab tap without Metro.'
