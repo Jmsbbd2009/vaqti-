@@ -22,9 +22,11 @@ jobs:
       - run: npm ci --no-audit
       - run: npm test
       - run: npx expo prebuild --platform android --non-interactive
-      - run: cd android && ./gradlew assembleDebug --no-daemon
+      - run: cd android && ./gradlew assembleRelease --no-daemon
+      - name: Verify bundled app
+        run: unzip -l android/app/build/outputs/apk/release/app-release.apk | grep assets/index.android.bundle
       - uses: actions/upload-artifact@v4
         with:
           name: Vaqti-React-Native-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

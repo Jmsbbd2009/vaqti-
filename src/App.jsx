@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Linking, Modal, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, AppState, Easing, Linking, Modal, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
@@ -16,6 +16,23 @@ const light = { bg: '#F8F7F3', paper: '#FFFFFF', text: '#20332D', muted: '#73817
 const dark = { bg: '#101D18', paper: '#1B3027', text: '#F3F5EF', muted: '#ADBBB2', green: '#365C4B', pale: '#2A4538', line: '#3A5143', gold: '#E0BF78' };
 const formatCountdown = min => { const seconds = Math.max(0, Math.floor(min * 60)); return [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':'); };
 
+function StartupScreen() {
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const animation = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 850, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: .7, duration: 650, easing: Easing.inOut(Easing.sine), useNativeDriver: true })
+    ]));
+    animation.start();
+    return () => animation.stop();
+  }, [pulse]);
+  return <View style={{ flex: 1, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
+    <StatusBar barStyle="light-content" backgroundColor="#000000" />
+    <Animated.Image source={require('../assets/icon.png')} resizeMode="contain" accessibilityLabel="Vaqti logotipi" style={{ width: 290, height: 290, opacity: pulse, transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [.82, 1] }) }] }} />
+    <Text style={{ color: '#D7B46A', fontSize: 12, letterSpacing: 2, marginTop: 20 }}>NAMOZ VAQTLARI YUKLANMOQDA</Text>
+  </View>;
+}
+
 export default function App() {
   const [state, setState] = useState(hydrate()), [ready, setReady] = useState(false);
   const [page, setPage] = useState('home'), [cityOpen, setCityOpen] = useState(false);
@@ -29,11 +46,16 @@ export default function App() {
   const notifyError = message => Alert.alert('Vaqti', message);
 
   useEffect(() => {
+    let active = true;
+    const started = Date.now();
     AsyncStorage.getItem(STORE).then(raw => {
+      if (!active) return;
       const saved = hydrate(raw ? JSON.parse(raw) : null);
       setState(saved); setGoalInput(String(saved.goal)); setFridayInput(saved.fridayTime);
       setOffsetInputs(Object.fromEntries(names.map(n => [n, String(saved.offsets[n] || 0)])));
-    }).catch(() => notifyError('Saqlangan sozlamalarni o‘qib bo‘lmadi.')).finally(() => setReady(true));
+    }).catch(() => { /* Corrupt or unavailable storage falls back to defaults. */ })
+      .finally(() => setTimeout(() => { if (active) setReady(true); }, Math.max(0, 1800 - (Date.now() - started))));
+    return () => { active = false; };
   }, []);
   const scheduleKey = JSON.stringify([state.city, state.coords, state.asr, state.offsets, state.pre, state.friday, state.fridayTime, state.sounds, state.enabled]);
   useEffect(() => {
@@ -124,7 +146,7 @@ export default function App() {
     <View style={s.card}><Text style={s.h2}>Qo‘shimcha</Text>{setting('Juma eslatmasi', <Switch value={state.friday} onValueChange={friday => change({ friday })} trackColor={{ true: c.green }} />)}{setting('Juma vaqti (SS:DD)', <TextInput accessibilityLabel="Juma vaqti" value={fridayInput} onChangeText={setFridayInput} onEndEditing={() => { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(fridayInput)) change({ fridayTime: fridayInput }); else { setFridayInput(state.fridayTime); notifyError('Vaqtni 08:30 shaklida kiriting.'); } }} style={[s.input, { width: 90 }]} />)}{setting('Qorong‘u mavzu', <Switch value={state.dark} onValueChange={value => change({ dark: value })} trackColor={{ true: c.green }} />)}</View>{telegram()}
   </>;
 
-  if (!ready) return <SafeAreaView style={[s.root, { justifyContent: 'center' }]}><ActivityIndicator color={c.green} /></SafeAreaView>;
+  if (!ready) return <StartupScreen />;
   return <SafeAreaView style={s.root}><StatusBar barStyle={state.dark ? 'light-content' : 'dark-content'} backgroundColor={c.bg} /><View style={s.header}><View><Text style={s.brand}>◈  VAQTI</Text><Text style={s.headerSub}>Namoz vaqtlari</Text></View><Pressable accessibilityRole="button" onPress={() => setCityOpen(true)} style={s.cityPill}><Text style={s.cityText}>⌖  {state.city}  ▾</Text></Pressable></View><ScrollView key={page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">{{ home, qibla, tasbeh, duolar, settings }[page]()}</ScrollView><View style={s.nav}>{tabs.map(([key, icon, label]) => <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: page === key }} onPress={() => setPage(key)} style={s.navItem}><Text style={[s.navIcon, page === key && { color: c.gold }]}>{icon}</Text><Text numberOfLines={1} style={[s.navLabel, page === key && { color: c.green, fontWeight: '700' }]}>{label}</Text></Pressable>)}</View><Modal visible={cityOpen} transparent animationType="slide" onRequestClose={() => setCityOpen(false)}><View style={s.modalBackdrop}><View style={s.modal}><View style={s.setting}><Text style={s.h2}>Shaharni tanlang</Text><Pressable onPress={() => setCityOpen(false)}><Text style={s.h2}>×</Text></Pressable></View>{button('⌖  GPS orqali aniqlash', locate)}<ScrollView style={{ maxHeight: 450 }}>{Object.keys(cities).map(city => <Pressable key={city} onPress={() => selectCity(city)} style={[s.cityRow, city === state.city && s.activeRow]}><Text style={s.settingLabel}>{city}</Text>{city === state.city && <Text style={s.settingLabel}>✓</Text>}</Pressable>)}</ScrollView></View></View></Modal></SafeAreaView>;
 }
 

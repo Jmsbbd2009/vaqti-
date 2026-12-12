@@ -3,17 +3,51 @@
     "name": "Vaqti",
     "slug": "vaqti",
     "scheme": "vaqti",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "uz.booleanteam.vaqti",
-      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.POST_NOTIFICATIONS", "android.permission.ACCESS_COARSE_LOCATION"]
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ],
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#000000"
+      }
     },
-    "ios": {"bundleIdentifier": "uz.booleanteam.vaqti", "infoPlist": {"NSLocationWhenInUseUsageDescription": "Namoz vaqtlari va qibla uchun joylashuv kerak."}},
+    "ios": {
+      "bundleIdentifier": "uz.booleanteam.vaqti",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Namoz vaqtlari va qibla uchun joylashuv kerak."
+      }
+    },
     "plugins": [
-      ["expo-location", {"locationWhenInUsePermission": "Namoz vaqtlari va qibla uchun joylashuv kerak."}],
-      ["expo-notifications", {"sounds": ["./assets/signal.wav", "./assets/soft.wav"]}]
-    ]
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Namoz vaqtlari va qibla uchun joylashuv kerak."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/signal.wav",
+            "./assets/soft.wav"
+          ]
+        }
+      ]
+    ],
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
+    }
   }
 }
