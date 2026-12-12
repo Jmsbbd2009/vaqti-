@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DISCLAIMER, getAyah, getSura, orderedSurahs, reflectionText, reflections, selectReflection, verifiedVerse } from '../src/quran.js';
+import { DISCLAIMER, getAyah, getSura, getSuraAudio, offlineSurahNames, orderedSurahs, reflectionText, reflections, selectReflection, verifiedVerse } from '../src/quran.js';
 
 test('suralar API ro‘yxati Qur’on tartibida va to‘liq bo‘ladi', () => {
   const reverse = Object.fromEntries(Array.from({ length: 114 }, (_, i) => [114 - i, `Sura ${114 - i}`]));
@@ -8,6 +8,16 @@ test('suralar API ro‘yxati Qur’on tartibida va to‘liq bo‘ladi', () => {
   assert.deepEqual([names[0].number, names.at(-1).number], [1, 114]);
   assert.ok(names.every((item, i) => item.number === i + 1));
   assert.throws(() => orderedSurahs({ '1': 'Fotiha' }));
+  assert.equal(offlineSurahNames.length, 114);
+});
+
+test('erkak qori audiosi oyat raqami va HTTPS manzili bilan tekshiriladi', async () => {
+  const audio = await getSuraAudio(1, async url => {
+    assert.match(url, /surah\/1\/ar\.alafasy$/);
+    return { ok: true, json: async () => ({ code: 200, data: { number: 1, ayahs: [{ numberInSurah: 1, audio: 'https://cdn.islamic.network/1.mp3' }] } }) };
+  });
+  assert.equal(audio[1], 'https://cdn.islamic.network/1.mp3');
+  await assert.rejects(getSuraAudio(115, async () => ({ ok: true })));
 });
 
 test('API oyati tekshiriladi va matni o‘zgartirilmaydi', async () => {

@@ -4,7 +4,7 @@ export const names = ['Bomdod', 'Quyosh', 'Peshin', 'Asr', 'Shom', 'Xufton'];
 export const zikrs = ['Subhanalloh', 'Alhamdulillah', 'Allohu akbar', 'Astag‘firulloh'];
 export const groups = ['Namozdan keyin', 'Ertalab', 'Kechqurun', 'Suralar'];
 export const defaults = {
-  city: 'Toshkent', coords: null, dark: false, travel: false, asr: 2, offsets: {},
+  city: 'Toshkent', coords: null, dark: false, travel: false, asr: 2, offsets: {}, timetable: null, locationAsked: false,
   goal: 33, zikr: 'Subhanalloh', counts: {}, duoGroup: groups[0], pre: 15,
   friday: true, fridayTime: '08:30',
   sounds: { Bomdod: 'signal', Quyosh: 'off', Peshin: 'soft', Asr: 'signal', Shom: 'signal', Xufton: 'soft' },
@@ -17,6 +17,17 @@ export function hydrate(raw) {
     sounds: { ...defaults.sounds, ...raw.sounds } };
 }
 export const coordsFor = state => state.coords || cities[state.city] || cities.Toshkent;
+export function timetableKey(state) {
+  const [latitude, longitude] = coordsFor(state);
+  return `${latitude.toFixed(4)},${longitude.toFixed(4)},${Number(state.asr) === 2 ? 1 : 0}`;
+}
+export function liveTimesFor(state, date = uzDate()) {
+  const key = date.toISOString().slice(0, 10);
+  if (state.timetable?.key !== timetableKey(state)) return null;
+  const raw = state.timetable.days?.[key];
+  if (!raw) return null;
+  return Object.fromEntries(names.map(name => [name, raw[name] + Math.max(-30, Math.min(30, Number(state.offsets[name]) || 0))]));
+}
 export function timesFor(state, date = uzDate()) {
   const t = prayerTimes(date, ...coordsFor(state), Number(state.asr));
   for (const n of names) t[n] += Math.max(-30, Math.min(30, Number(state.offsets[n]) || 0));
@@ -27,7 +38,8 @@ export function reminderEvents(state, now = Date.now(), days = 7) {
   for (let day = 0; day < days; day++) {
     const date = new Date(base);
     date.setUTCDate(date.getUTCDate() + day);
-    const t = timesFor(state, date), stamp = date.toISOString().slice(0, 10);
+    const t = liveTimesFor(state, date), stamp = date.toISOString().slice(0, 10);
+    if (!t) continue;
     for (const n of names.filter(x => x !== 'Quyosh' && state.enabled[x])) {
       for (const early of [false, true]) {
         if (early && !Number(state.pre)) continue;

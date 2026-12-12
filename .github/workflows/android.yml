@@ -41,6 +41,6 @@ jobs:
           script: bash scripts/smoke-android.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Vaqti-3.0.0-APK
+          name: Vaqti-3.1.0-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

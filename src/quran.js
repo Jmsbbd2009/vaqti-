@@ -1,6 +1,9 @@
 // QuranEnc returns Arabic text and the named Uzbek translation together.
 // Keep returned text intact; never synthesize a verse when the API is unavailable.
+import bundledSurahNames from './surah-names.js';
 export const QURAN_API = 'https://quranenc.com/api/v1';
+export const AUDIO_API = 'https://api.alquran.cloud/v1';
+export const RECITER = 'Mishari Rashid Alafasy';
 export const TRANSLATION_KEY = 'uzbek_rwwad';
 export const TRANSLATION_SOURCE = 'QuranEnc — «Ruvvodut tarjama» markazi, o‘zbekcha ma’no tarjimasi';
 export const DISCLAIMER = 'Bu tasodifiy tanlangan oyat; shaxsiy hayotiy yoki diniy masalalarda aniq yechim uchun ishonchli manbalar va ilm ahliga murojaat qiling.';
@@ -18,6 +21,7 @@ export function orderedSurahs(data) {
   if (surahs.length !== 114 || surahs.some((s, i) => s.number !== i + 1)) throw new Error('114 ta sura olinmadi');
   return surahs;
 }
+export const offlineSurahNames = orderedSurahs(bundledSurahNames);
 export function verifiedVerse(raw, sura, aya) {
   if (!raw || Number(raw.sura) !== sura || Number(raw.aya) !== aya || !raw.arabic_text || !raw.translation) throw new Error('Oyat ma’lumoti yaroqsiz');
   return { sura, aya, arabic: raw.arabic_text, translation: raw.translation, footnotes: raw.footnotes || '' };
@@ -49,4 +53,15 @@ export async function getAyah(sura, aya, fetcher = fetch) {
   const response = await fetcher(`${QURAN_API}/translation/aya/${TRANSLATION_KEY}/${sura}/${aya}`);
   if (!response.ok) throw new Error('Oyat olinmadi');
   return verifiedVerse((await response.json()).result, sura, aya);
+}
+export async function getSuraAudio(number, fetcher = fetch) {
+  if (!Number.isInteger(number) || number < 1 || number > 114) throw new Error('Sura raqami yaroqsiz');
+  const response = await fetcher(`${AUDIO_API}/surah/${number}/ar.alafasy`);
+  if (!response.ok) throw new Error('Tilovat olinmadi');
+  const body = await response.json();
+  if (body.code !== 200 || Number(body.data?.number) !== number || !Array.isArray(body.data.ayahs)) throw new Error('Tilovat javobi yaroqsiz');
+  return Object.fromEntries(body.data.ayahs.map(item => {
+    if (!Number.isInteger(item.numberInSurah) || !/^https:\/\//.test(item.audio || '')) throw new Error('Tilovat manzili yaroqsiz');
+    return [item.numberInSurah, item.audio];
+  }));
 }

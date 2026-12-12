@@ -5,13 +5,14 @@ import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { cities, minuteLabel, nextPrayer, qiblaBearing, timeInUzbekistan, uzDate } from './prayer.js';
+import { fetchPrayerMonth, PRAYER_SOURCE } from './livePrayer.js';
 import { duas } from './duas.js';
 import QuranPanel from './QuranPanel.jsx';
-import { coordsFor, defaults, groups, hydrate, names, nearestCity, timesFor, zikrs } from './state.js';
+import { coordsFor, groups, hydrate, liveTimesFor, names, nearestCity, timetableKey, zikrs } from './state.js';
 import { askNotificationPermission, refreshReminders } from './reminders.js';
 
 const STORE = 'vaqti-state';
-const tabs = [['home', '⌂', 'Bosh sahifa'], ['qibla', '◈', 'Qibla'], ['tasbeh', '◎', 'Tasbeh'], ['duolar', '✦', 'Duolar'], ['settings', '⚙', 'Sozlamalar']];
+const tabs = [['home', '⌂', 'Vaqtlar'], ['qibla', '◈', 'Qibla'], ['tasbeh', '◎', 'Tasbeh'], ['quran', '☪', 'Qur’on'], ['duolar', '✦', 'Duolar'], ['settings', '⚙', 'Sozlama']];
 const light = { bg: '#F8F7F3', paper: '#FFFFFF', text: '#20332D', muted: '#73817A', green: '#264D40', pale: '#E9F1EB', line: '#E3E8E1', gold: '#D7B46A' };
 const dark = { bg: '#101D18', paper: '#1B3027', text: '#F3F5EF', muted: '#ADBBB2', green: '#365C4B', pale: '#2A4538', line: '#3A5143', gold: '#E0BF78' };
 const formatCountdown = min => { const seconds = Math.max(0, Math.floor(min * 60)); return [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':'); };
@@ -39,7 +40,9 @@ export default function App() {
   const [clock, setClock] = useState(Date.now()), [heading, setHeading] = useState(null);
   const [goalInput, setGoalInput] = useState('33'), [fridayInput, setFridayInput] = useState('08:30');
   const [offsetInputs, setOffsetInputs] = useState({});
-  const first = useRef(true), travelSubscription = useRef(null);
+  const [apiStatus, setApiStatus] = useState('loading');
+  const [reloadToken, setReloadToken] = useState(0);
+  const travelSubscription = useRef(null), swipeStart = useRef(null);
   const c = state.dark ? dark : light;
   const s = useMemo(() => styles(c), [state.dark]);
   const change = patch => setState(current => hydrate({ ...current, ...patch }));
@@ -57,16 +60,44 @@ export default function App() {
       .finally(() => setTimeout(() => { if (active) setReady(true); }, Math.max(0, 1800 - (Date.now() - started))));
     return () => { active = false; };
   }, []);
-  const scheduleKey = JSON.stringify([state.city, state.coords, state.asr, state.offsets, state.pre, state.friday, state.fridayTime, state.sounds, state.enabled]);
+  const scheduleKey = JSON.stringify([state.city, state.coords, state.asr, state.offsets, state.pre, state.friday, state.fridayTime, state.sounds, state.enabled, state.timetable]);
   useEffect(() => {
     if (!ready) return;
     AsyncStorage.setItem(STORE, JSON.stringify(state)).catch(() => notifyError('Sozlamalarni saqlab bo‘lmadi.'));
   }, [state, ready]);
   useEffect(() => {
     if (!ready) return;
-    if (first.current) first.current = false;
     refreshReminders(state).catch(() => notifyError('Eslatmalarni rejalashtirib bo‘lmadi.'));
   }, [scheduleKey, ready]);
+  useEffect(() => {
+    if (!ready || state.locationAsked) return;
+    let active = true;
+    change({ locationAsked: true });
+    Location.requestForegroundPermissionsAsync().then(async permission => {
+      if (!permission.granted || !active) return;
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      if (active) change({ city: nearestCity(pos.coords.latitude, pos.coords.longitude), coords: [pos.coords.latitude, pos.coords.longitude] });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [ready, state.locationAsked]);
+  const calendarDate = uzDate(new Date(clock));
+  const calendarMonth = calendarDate.toISOString().slice(0, 7);
+  const sourceKey = timetableKey(state);
+  useEffect(() => {
+    if (!ready) return;
+    let active = true;
+    const base = new Date(`${calendarMonth}-01T00:00:00Z`);
+    const next = new Date(base); next.setUTCMonth(next.getUTCMonth() + 1);
+    setApiStatus('loading');
+    Promise.allSettled([fetchPrayerMonth(state, base), fetchPrayerMonth(state, next)]).then(results => {
+      if (!active) return;
+      const days = Object.assign({}, ...results.filter(result => result.status === 'fulfilled').map(result => result.value));
+      if (!Object.keys(days).length) throw new Error('Jadval olinmadi');
+      setState(old => hydrate({ ...old, timetable: { key: sourceKey, days: { ...(old.timetable?.key === sourceKey ? old.timetable.days : {}), ...days } } }));
+      setApiStatus(results.every(result => result.status === 'fulfilled') ? 'ready' : 'offline');
+    }).catch(() => { if (active) setApiStatus('offline'); });
+    return () => { active = false; };
+  }, [ready, calendarMonth, sourceKey, reloadToken]);
   useEffect(() => {
     const interval = setInterval(() => setClock(Date.now()), 1000);
     const listener = AppState.addEventListener('change', next => {
@@ -100,9 +131,10 @@ export default function App() {
     return () => { cancelled = true; sub?.remove(); };
   }, [page]);
 
-  const date = uzDate(new Date(clock)), t = timesFor(state, date), tomorrow = new Date(date);
+  const date = uzDate(new Date(clock)), t = liveTimesFor(state, date), tomorrow = new Date(date);
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-  const upcoming = nextPrayer(t, timesFor(state, tomorrow), timeInUzbekistan(new Date(clock)));
+  const nextDayTimes = liveTimesFor(state, tomorrow);
+  const upcoming = t && nextDayTimes ? nextPrayer(t, nextDayTimes, timeInUzbekistan(new Date(clock))) : null;
   const coords = coordsFor(state), bearing = qiblaBearing(...coords);
   const counted = Number(state.counts[state.zikr] || 0);
   const dateText = new Intl.DateTimeFormat('uz-UZ', { timeZone: 'Asia/Tashkent', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(clock));
@@ -129,17 +161,20 @@ export default function App() {
 
   const home = () => <>
     <View style={s.intro}>{eyebrow('ASSALOMU ALAYKUM')}<Text style={s.h1}>Namoz vaqtlari</Text><Text style={s.muted}>{dateText} · {hijri}</Text></View>
-    <View style={s.hero}>{eyebrow('KEYINGI NAMOZ')}<Text style={s.heroTitle}>{upcoming.name} <Text style={{ color: c.gold }}>· {minuteLabel(upcoming.time)}</Text></Text><Text style={s.countdown}>{formatCountdown(upcoming.remaining)}</Text><Text style={s.heroFoot}>{state.travel ? 'Safar rejimi' : 'Mahalliy vaqt'} · {state.city}</Text></View>
+    <View style={s.hero}>{eyebrow('KEYINGI NAMOZ')}<Text style={s.heroTitle}>{upcoming ? upcoming.name : 'Jadval yuklanmoqda'} <Text style={{ color: c.gold }}>{upcoming ? `· ${minuteLabel(upcoming.time)}` : ''}</Text></Text><Text style={s.countdown}>{upcoming ? formatCountdown(upcoming.remaining) : '--:--:--'}</Text><Text style={s.heroFoot}>{state.travel ? 'Safar rejimi' : 'Mahalliy vaqt'} · {state.city}</Text></View>
+    <Text style={s.small}>{PRAYER_SOURCE} · {state.asr === 2 ? 'Hanafiy' : 'Standart'} · {t ? (apiStatus === 'offline' ? 'saqlangan jadval' : 'API jadvali') : 'Internetga ulaning, jadval hali olinmadi'}</Text>
+    {!t && button('Jadvalni yangilash', () => setReloadToken(value => value + 1), true)}
     <View style={s.quickRow}><Pressable onPress={() => setPage('qibla')} style={s.quick}>{eyebrow('◈  YO‘NALISH')}<Text style={s.quickTitle}>Qibla</Text><Text style={s.small}>{Math.round(bearing)}° · Kompas</Text></Pressable><Pressable onPress={() => setPage('tasbeh')} style={s.quick}>{eyebrow('◎  KUNLIK ZIKR')}<Text style={s.quickTitle}>Tasbeh</Text><Text style={s.small}>{counted} / {state.goal}</Text></Pressable></View>
     <View style={s.sectionHead}><Text style={s.h2}>Bugungi vaqtlar</Text><Text style={s.small}>{state.city}</Text></View>
-    <View style={s.card}>{names.map((n, i) => <View key={n} style={[s.prayerRow, i && s.separator, upcoming.name === n && s.activeRow]}><Text style={s.prayerIcon}>{['☾', '☀', '◌', '◉', '◐', '✦'][i]}</Text><View style={{ flex: 1 }}><Text style={s.prayerName}>{n}</Text><Text style={s.small}>{n === 'Quyosh' ? 'Quyosh chiqishi' : !state.enabled[n] ? 'Eslatma o‘chiq' : ({ signal: 'Signal', soft: 'Yumshoq signal', off: 'Ovozsiz' }[state.sounds[n]] || 'Signal') + (state.pre ? ` · −${state.pre} daq` : '')}</Text></View><Text style={s.prayerTime}>{minuteLabel(t[n])}</Text>{n !== 'Quyosh' && <Pressable accessibilityLabel={`${n} eslatmasi`} accessibilityRole="switch" accessibilityState={{ checked: state.enabled[n] }} onPress={() => change({ enabled: { ...state.enabled, [n]: !state.enabled[n] } })} style={s.bell}><Text style={{ color: state.enabled[n] ? c.green : c.muted, fontSize: 20 }}>{state.enabled[n] ? '♩' : '×'}</Text></Pressable>}</View>)}</View>
+    <View style={s.card}>{names.map((n, i) => <View key={n} style={[s.prayerRow, i && s.separator, upcoming?.name === n && s.activeRow]}><Text style={s.prayerIcon}>{['☾', '☀', '◌', '◉', '◐', '✦'][i]}</Text><View style={{ flex: 1 }}><Text style={s.prayerName}>{n}</Text><Text style={s.small}>{n === 'Quyosh' ? 'Quyosh chiqishi' : !state.enabled[n] ? 'Eslatma o‘chiq' : ({ signal: 'Signal', soft: 'Yumshoq signal', off: 'Ovozsiz' }[state.sounds[n]] || 'Signal') + (state.pre ? ` · −${state.pre} daq` : '')}</Text></View><Text style={s.prayerTime}>{t ? minuteLabel(t[n]) : '--:--'}</Text>{n !== 'Quyosh' && <Pressable accessibilityLabel={`${n} eslatmasi`} accessibilityRole="switch" accessibilityState={{ checked: state.enabled[n] }} onPress={() => change({ enabled: { ...state.enabled, [n]: !state.enabled[n] } })} style={s.bell}><Text style={{ color: state.enabled[n] ? c.green : c.muted, fontSize: 20 }}>{state.enabled[n] ? '♩' : '×'}</Text></Pressable>}</View>)}</View>
     <View style={s.notice}><Text style={s.noticeTitle}>✦  Juma eslatmasi: {state.fridayTime}</Text><Text style={s.small}>{state.friday ? 'Kahf surasini o‘qishni eslatadi' : 'Sozlamalarda yoqishingiz mumkin'}</Text></View>{telegram()}
   </>;
   const qibla = () => <>{title('YO‘NALISH', 'Qibla kompassi', `${state.city}dan Ka’ba tomon yo‘nalish.`)}<View style={[s.card, { alignItems: 'center' }]}><View style={s.compass}><Text style={s.north}>SH</Text><View style={[s.needle, { transform: [{ rotate: `${(bearing - (heading || 0) + 360) % 360}deg` }] }]}><Text style={s.arrow}>▲</Text></View><View style={s.dot} /></View><Text style={s.largeNumber}>{Math.round(bearing)}°</Text><Text style={s.muted}>Shimoldan soat yo‘nalishi bo‘ylab</Text><Text style={[s.small, { textAlign: 'center', marginTop: 15 }]}>{heading === null ? 'Sensor mavjud bo‘lmasa xaritadagi shimolga nisbatan burchakni belgilang.' : `Qurilma yo‘nalishi: ${Math.round(heading)}°`}</Text></View><View style={s.card}><Text style={s.h2}>Kompasdan foydalanish</Text><Text style={s.body}>Telefonni tekis ushlang. Sensorni sozlash uchun uni sakkiz shaklida harakatlantiring. Metall buyumlardan uzoqlashing.</Text><Text style={s.small}>GPS ishlatilmasa tanlangan shahar markazi asos bo‘ladi.</Text></View>{telegram()}</>;
   const tasbeh = () => <>{title('HAR KUNLIK ZIKR', 'Tasbeh hisoblagichi', 'Doirani bosing va zikringizni sanang.')}<View style={s.wrap}>{zikrs.map(z => chip(z, z === state.zikr, () => change({ zikr: z })))}</View><Pressable accessibilityRole="button" accessibilityLabel="Tasbeh sanash" onPress={() => { const value = counted + 1; change({ counts: { ...state.counts, [state.zikr]: value } }); if (value % 33 === 0) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); }} style={s.tap}><Text style={s.tapCount}>{counted}</Text><Text style={s.tapLabel}>BOSING · +1</Text></Pressable><View style={s.card}>{setting('Kunlik maqsad', <Text style={s.settingLabel}>{counted} / {state.goal}</Text>)}<View style={s.track}><View style={[s.fill, { width: `${Math.min(100, counted / Math.max(1, state.goal) * 100)}%` }]} /></View><View style={s.wrap}><TextInput accessibilityLabel="Kunlik maqsad" keyboardType="number-pad" value={goalInput} onChangeText={setGoalInput} style={[s.input, { width: 105 }]} />{button('Saqlash', () => { const goal = Math.max(1, Math.min(99999, Number(goalInput) || 33)); change({ goal }); setGoalInput(String(goal)); }, true)}{button('Nolga tushirish', () => Alert.alert('Tasbeh', `${state.zikr} sanog‘ini nolga tushirasizmi?`, [{ text: 'Bekor qilish' }, { text: 'Nolga tushirish', onPress: () => change({ counts: { ...state.counts, [state.zikr]: 0 } }) }]), true)}</View></View><Text style={s.small}>Har 33-sanashda qurilma qo‘llasa vibratsiya bo‘ladi. Natija qurilmada saqlanadi.</Text>{telegram()}</>;
   const duolar = () => <>{title('KUNLIK MUTOLAA', 'Duolar va suralar', 'Arabcha matn, o‘qilishi va qisqa ma’nosi.')}<View style={s.wrap}>{groups.map(g => chip(g, g === state.duoGroup, () => change({ duoGroup: g })))}</View>{state.duoGroup === 'Suralar' ? <QuranPanel s={s} c={c} button={button} /> : duas.filter(d => d.group === state.duoGroup).map(d => <View key={d.title} style={s.card}>{eyebrow(d.group)}<Text style={s.h2}>{d.title}</Text><Text style={s.arabic}>{d.arabic}</Text><Text style={s.trans}>{d.trans}</Text><Text style={s.body}>{d.meaning}</Text></View>)}{state.duoGroup !== 'Suralar' && <Text style={s.small}>Transkripsiya talaffuzni to‘liq ifodalay olmaydi. Arabcha o‘qishni ishonchli tilovat bilan tekshiring.</Text>}{telegram()}</>;
+  const quran = () => <>{title('QUR’ON', 'Suralar va tilovat', 'Oyatlar, o‘zbekcha ma’no va qori ovozi.')}<QuranPanel s={s} c={c} button={button} /></>;
   const settings = () => <>{title('MOSLASHTIRISH', 'Sozlamalar', 'Tanlovlar shu qurilmada saqlanadi.')}
-    <View style={s.card}><Text style={s.h2}>Vaqt va shahar</Text>{setting('Shahar', button(`${state.city}  ↗`, () => setCityOpen(true), true))}{setting('Safar rejimi', <Switch value={state.travel} onValueChange={travel => change({ travel })} trackColor={{ true: c.green }} />, 'Ilova ochiq paytda joylashuvni kuzatadi')}<Text style={s.settingLabel}>Asr hisoblash</Text>{select([[2, 'Hanafiy (2)'], [1, 'Standart (1)']], state.asr, asr => change({ asr }))}<Text style={s.small}>Quyosh asosidagi taxminiy hisob: Bomdod 18°, Xufton 17°. Mahalliy jadvalda farq bo‘lishi mumkin.</Text></View>
+    <View style={s.card}><Text style={s.h2}>Vaqt va shahar</Text>{setting('Shahar', button(`${state.city}  ↗`, () => setCityOpen(true), true))}{setting('Safar rejimi', <Switch value={state.travel} onValueChange={travel => change({ travel })} trackColor={{ true: c.green }} />, 'Ilova ochiq paytda joylashuvni kuzatadi')}<Text style={s.settingLabel}>Asr hisoblash</Text>{select([[2, 'Hanafiy (2)'], [1, 'Standart (1)']], state.asr, asr => change({ asr }))}<Text style={s.small}>Namoz vaqtlari: {PRAYER_SOURCE}. Mahalliy rasmiy jadvaldan farq qilishi mumkin.</Text></View>
     <View style={s.card}><Text style={s.h2}>Vaqt tuzatishlari</Text><Text style={s.small}>Har bir vaqtni −30 dan +30 daqiqagacha sozlang.</Text>{names.map(n => setting(n, <TextInput key={n} accessibilityLabel={`${n} vaqt tuzatishi`} keyboardType="numbers-and-punctuation" value={offsetInputs[n] ?? String(state.offsets[n] || 0)} onChangeText={value => setOffsetInputs(old => ({ ...old, [n]: value }))} onEndEditing={() => { const value = Math.max(-30, Math.min(30, Number(offsetInputs[n]) || 0)); setOffsetInputs(old => ({ ...old, [n]: String(value) })); change({ offsets: { ...state.offsets, [n]: value } }); }} style={[s.input, { width: 75, textAlign: 'center' }]} />))}</View>
     <View style={s.card}><Text style={s.h2}>Namoz eslatmalari</Text>{button('Bildirishnomaga ruxsat berish', () => askNotificationPermission(state).then(ok => notifyError(ok ? 'Bildirishnomalar yoqildi.' : 'Ruxsat berilmadi.')).catch(() => notifyError('Ruxsatni so‘rab bo‘lmadi.')))}{Platform.OS === 'android' && button('Aniq alarm sozlamalari', () => IntentLauncher.startActivityAsync('android.settings.REQUEST_SCHEDULE_EXACT_ALARM', { data: 'package:uz.booleanteam.vaqti3' }).catch(() => Linking.openSettings()), true)}<Text style={s.settingLabel}>Oldindan ogohlantirish</Text>{select([[0, 'O‘chiq'], [15, '15 daqiqa'], [30, '30 daqiqa']], state.pre, pre => change({ pre }))}<Text style={s.small}>Tizim aniq alarm ruxsatisiz ayrim eslatmalarni kechiktirishi mumkin.</Text></View>
     <View style={s.card}><Text style={s.h2}>Har bir namoz</Text>{names.filter(n => n !== 'Quyosh').map(n => <View key={n} style={s.soundRow}>{setting(n, <Switch value={state.enabled[n]} onValueChange={value => change({ enabled: { ...state.enabled, [n]: value } })} trackColor={{ true: c.green }} />)}{select([['signal', 'Signal'], ['soft', 'Yumshoq'], ['off', 'Ovozsiz']], state.sounds[n], sound => change({ sounds: { ...state.sounds, [n]: sound } }))}</View>)}</View>
@@ -147,7 +182,7 @@ export default function App() {
   </>;
 
   if (!ready) return <StartupScreen />;
-  return <SafeAreaView style={s.root}><StatusBar barStyle={state.dark ? 'light-content' : 'dark-content'} backgroundColor={c.bg} /><View style={s.header}><View><Text style={s.brand}>◈  VAQTI</Text><Text style={s.headerSub}>Namoz vaqtlari</Text></View><Pressable accessibilityRole="button" onPress={() => setCityOpen(true)} style={s.cityPill}><Text style={s.cityText}>⌖  {state.city}  ▾</Text></Pressable></View><ScrollView key={page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">{{ home, qibla, tasbeh, duolar, settings }[page]()}</ScrollView><View style={s.nav}>{tabs.map(([key, icon, label]) => <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: page === key }} onPress={() => setPage(key)} style={s.navItem}><Text style={[s.navIcon, page === key && { color: c.gold }]}>{icon}</Text><Text numberOfLines={1} style={[s.navLabel, page === key && { color: c.green, fontWeight: '700' }]}>{label}</Text></Pressable>)}</View><Modal visible={cityOpen} transparent animationType="slide" onRequestClose={() => setCityOpen(false)}><View style={s.modalBackdrop}><View style={s.modal}><View style={s.setting}><Text style={s.h2}>Shaharni tanlang</Text><Pressable onPress={() => setCityOpen(false)}><Text style={s.h2}>×</Text></Pressable></View>{button('⌖  GPS orqali aniqlash', locate)}<ScrollView style={{ maxHeight: 450 }}>{Object.keys(cities).map(city => <Pressable key={city} onPress={() => selectCity(city)} style={[s.cityRow, city === state.city && s.activeRow]}><Text style={s.settingLabel}>{city}</Text>{city === state.city && <Text style={s.settingLabel}>✓</Text>}</Pressable>)}</ScrollView></View></View></Modal></SafeAreaView>;
+  return <SafeAreaView style={s.root}><StatusBar barStyle={state.dark ? 'light-content' : 'dark-content'} backgroundColor={c.bg} /><View style={s.header}><View><Text style={s.brand}>◈  VAQTI</Text><Text style={s.headerSub}>Namoz vaqtlari</Text></View><Pressable accessibilityRole="button" onPress={() => setCityOpen(true)} style={s.cityPill}><Text style={s.cityText}>⌖  {state.city}  ▾</Text></Pressable></View><ScrollView key={page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" onTouchStart={event => { const touch = event.nativeEvent.touches?.[0]; if (touch) swipeStart.current = { x: touch.pageX, y: touch.pageY }; }} onTouchEnd={event => { const touch = event.nativeEvent.changedTouches?.[0], start = swipeStart.current; swipeStart.current = null; if (!touch || !start) return; const dx = touch.pageX - start.x, dy = touch.pageY - start.y; if (Math.abs(dx) < 85 || Math.abs(dx) < Math.abs(dy) * 1.5) return; const index = tabs.findIndex(tab => tab[0] === page); setPage(tabs[Math.max(0, Math.min(tabs.length - 1, index + (dx < 0 ? 1 : -1)))][0]); }}>{{ home, qibla, tasbeh, quran, duolar, settings }[page]()}</ScrollView><View style={s.nav}>{tabs.map(([key, icon, label]) => <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: page === key }} onPress={() => setPage(key)} style={s.navItem}><Text style={[s.navIcon, page === key && { color: c.gold }]}>{icon}</Text><Text numberOfLines={1} style={[s.navLabel, page === key && { color: c.green, fontWeight: '700' }]}>{label}</Text></Pressable>)}</View><Modal visible={cityOpen} transparent animationType="slide" onRequestClose={() => setCityOpen(false)}><View style={s.modalBackdrop}><View style={s.modal}><View style={s.setting}><Text style={s.h2}>Shaharni tanlang</Text><Pressable onPress={() => setCityOpen(false)}><Text style={s.h2}>×</Text></Pressable></View>{button('⌖  GPS orqali aniqlash', locate)}<ScrollView style={{ maxHeight: 450 }}>{Object.keys(cities).map(city => <Pressable key={city} onPress={() => selectCity(city)} style={[s.cityRow, city === state.city && s.activeRow]}><Text style={s.settingLabel}>{city}</Text>{city === state.city && <Text style={s.settingLabel}>✓</Text>}</Pressable>)}</ScrollView></View></View></Modal></SafeAreaView>;
 }
 
 function styles(c) { return StyleSheet.create({
