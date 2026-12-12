@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Vaqti",
+    "slug": "vaqti",
+    "scheme": "vaqti",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "uz.booleanteam.vaqti",
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.POST_NOTIFICATIONS", "android.permission.ACCESS_COARSE_LOCATION"]
+    },
+    "ios": {"bundleIdentifier": "uz.booleanteam.vaqti", "infoPlist": {"NSLocationWhenInUseUsageDescription": "Namoz vaqtlari va qibla uchun joylashuv kerak."}},
+    "plugins": [
+      ["expo-location", {"locationWhenInUsePermission": "Namoz vaqtlari va qibla uchun joylashuv kerak."}],
+      ["expo-notifications", {"sounds": ["./assets/signal.wav", "./assets/soft.wav"]}]
+    ]
+  }
+}

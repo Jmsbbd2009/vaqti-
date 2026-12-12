@@ -23,15 +23,4 @@ Hisoblar mahalliy jadvaldan farq qilishi mumkin. Arabcha matn va transkripsiyani
 
 ## Qur’on API va suralar
 
-**Duolar → Suralar** ekranida QuranEnc API orqali 114 sura Qur’on tartibida (1–114) ko‘rsatiladi. Tanlangan suraning oyatlari arabcha matn va QuranEnc «Ruvvodut tarjama» markazining o‘zbekcha ma’no tarjimasi bilan chiqadi. Oldin ochilgan suralar qurilmada saqlanadi, birinchi yuklash uchun internet kerak. Tasodifiy mulohaza oyati tekshirilgan uch oyatdan olinadi; u fol yoki shaxsiy muammo uchun qat’iy yechim emas. «AI mulohazasi» yoqilgan bo‘lsa, qisqa mulohaza Supabase edge funksiyasi (`supabase/functions/reflect`) orqali AI yordamida yoziladi; arabcha matn va tarjima baribir QuranEnc'dan aynan olinadi. AI ishlamasa, tayyor mulohaza ko‘rsatiladi. Batafsil so‘rovlar va javob formati [API.md](API.md)da.
-
-## APK — GitHub Actions
-
-`main` tarmog‘iga push qilinganda yoki **Actions → Android APK → Run workflow** bosilganda `.github/workflows/android-apk.yml` testlarni o‘tkazadi, `expo prebuild` qiladi va `assembleRelease` bilan APK yig‘adi. Tayyor APK **Releases** bo‘limida va Actions artifaktida (`vaqti-apk`) chiqadi. Imzo hozircha Expo shablonidagi debug kalit bilan: qurilmaga o‘rnatish uchun yetarli, Play Market uchun o‘z keystore'ingizni sozlang.
-
-## Supabase
-
-- Loyiha: `aiqheoplmmkkfdetindc` (URL va ochiq anon kalit `src/config.js`da).
-- Edge funksiya: `reflect` — faqat 94:5, 13:28, 39:53 oyatlarini qabul qiladi, holat matnini 500 belgigacha qisqartiradi va hech qayerda saqlamaydi.
-- Sir: Supabase Dashboard → Edge Functions → Secrets'da `ANTHROPIC_API_KEY` qo‘shing (ixtiyoriy: `ANTHROPIC_MODEL`). Kalit qo‘shilmaguncha ilova tayyor mulohazani ko‘rsatadi.
-- Qayta joylash: `npx supabase functions deploy reflect --project-ref aiqheoplmmkkfdetindc`.
+**Duolar → Suralar** ekranida QuranEnc API orqali 114 sura Qur’on tartibida (1–114) ko‘rsatiladi. Tanlangan suraning oyatlari arabcha matn va QuranEnc «Ruvvodut tarjama» markazining o‘zbekcha ma’no tarjimasi bilan chiqadi. Oldin ochilgan suralar qurilmada saqlanadi, birinchi yuklash uchun internet kerak. Tasodifiy mulohaza oyati tekshirilgan uch oyatdan olinadi; u fol yoki shaxsiy muammo uchun qat’iy yechim emas. Batafsil so‘rovlar va javob formati [API.md](API.md)da.
