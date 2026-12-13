@@ -8,10 +8,12 @@ export const TRANSLATION_KEY = 'uzbek_rwwad';
 export const TRANSLATION_SOURCE = 'QuranEnc — «Ruvvodut tarjama» markazi, o‘zbekcha ma’no tarjimasi';
 export const DISCLAIMER = 'Bu tasodifiy tanlangan oyat; shaxsiy hayotiy yoki diniy masalalarda aniq yechim uchun ishonchli manbalar va ilm ahliga murojaat qiling.';
 
+import {extra} from './topics.js';
 export const reflections = [
   { sura: 94, aya: 5, topic: 'sabr', text: 'Oyat qiyinchilik bilan birga yengillik ham zikr etilishini eslatadi. Uni muayyan vaziyat qachon va qanday yakunlanishi haqida va’da sifatida tushunmasdan, sabr ustida mulohaza qilish mumkin.' },
   { sura: 13, aya: 28, topic: 'xotirjamlik', text: 'Oyat Allohni eslash va qalb xotirjamligi orasidagi bog‘liqlikka e’tibor qaratadi. Bu umumiy ma’no insonni shoshmasdan, o‘z holati ustida mulohaza qilishga undashi mumkin.' },
   { sura: 39, aya: 53, topic: 'umid', text: 'Oyat Allohning rahmatidan umid uzmaslik mavzusini yoritadi. Uni har bir shaxsiy vaziyatga tayyor hukm sifatida qo‘llamasdan, umid va tavba haqida o‘ylash mumkin.' }
+  ,...extra
 ];
 
 export function orderedSurahs(data) {
@@ -30,8 +32,13 @@ export function verifiedSura(data, number) {
   if (!Array.isArray(data) || !data.length) throw new Error('Sura ma’lumoti yaroqsiz');
   return data.map((verse, i) => verifiedVerse(verse, number, i + 1));
 }
-export function selectReflection(previous = null, random = Math.random) {
-  const candidates = reflections.filter(x => x !== previous);
+export function selectReflection(previous = null, random = Math.random, topic, history = []) {
+  const pool=reflections.filter(x=>!topic||x.topic===topic);
+  const rank=x=>history.indexOf(x.sura+':'+x.aya);
+  const available=pool.filter(x=>x!==previous);
+  const unseen=available.filter(x=>rank(x)<0);
+  const oldest=Math.max(...available.map(rank));
+  const candidates=unseen.length ? unseen : available.filter(x=>rank(x)===oldest);
   return candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))];
 }
 export function reflectionText(item, situation = '') {

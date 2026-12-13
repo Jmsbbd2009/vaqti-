@@ -5,6 +5,8 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { DISCLAIMER, getAyah, getSura, getSuraAudio, getSurahNames, offlineSurahNames, RECITER, reflectionText, selectReflection, TRANSLATION_SOURCE } from './quran.js';
 import { uzbekLatin } from './uzbekLatin.js';
 
+import readings from './readings.json';
+import {findTopic} from './topics.js';
 const verseCache = number => `quran-sura-${number}-uzbek-rwwad-v1`;
 
 export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
@@ -103,12 +105,23 @@ export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
       player.play(); setError('');
     } catch { if (request === requestRef.current) setError('Butun sura tilovatini yuklab bo‘lmadi. Internetni tekshiring.'); }
   }
+  const topic=findTopic(situation);
+  const busy=useRef(false);
   async function randomAyah() {
-    const item = selectReflection(reflection);
+    if(busy.current)return;
+    if(situation.trim()&&!topic){setError('Mavzu topilmadi. Masalan, sabr, oila, rizq, ilm yoki qayg‘u deb yozing.');return;}
+    busy.current=true;
     setAyah(null); setAyahLoading(true); setError('');
-    try { const verse = await getAyah(item.sura, item.aya); setReflection(item); setAyah(verse); }
+    try {
+      const key='reflection-history-4';
+      const history=JSON.parse(await AsyncStorage.getItem(key)||'[]');
+      const item=selectReflection(reflection,Math.random,topic,history);
+      const verse=await getAyah(item.sura,item.aya);
+      const id=item.sura+':'+item.aya;
+      await AsyncStorage.setItem(key,JSON.stringify([id,...history.filter(x=>x!==id)]));
+       setReflection(item); setAyah(verse); }
     catch { setError('Oyatni tekshirilgan manbadan olib bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring.'); }
-    finally { setAyahLoading(false); }
+    finally { busy.current=false; setAyahLoading(false); }
   }
   const nameFor = number => names.find(x => x.number === number)?.name || `${number}-sura`;
   const visible = value => script === 'latin' ? uzbekLatin(value) : value;
@@ -116,6 +129,7 @@ export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
     <Text style={s.settingLabel}>Manba: {visible(nameFor(verse.sura))} surasi, {verse.sura}:{verse.aya}</Text>
     {playback?.sura === verse.sura && playback.aya === verse.aya && <Text style={{ color: c.green, fontWeight: '800' }}>🔊 Hozir o‘qilayotgan oyat</Text>}
     <Text style={s.small}>Arabcha matn:</Text><Text style={s.arabic}>{verse.arabic}</Text>
+    <View style={{backgroundColor:c.pale,borderRadius:16,padding:14,gap:7}}><Text style={s.settingLabel}>O‘zbekcha o‘qilishi</Text><Text selectable style={[s.body,{fontSize:18,lineHeight:29}]}>{readings[verse.sura+':'+verse.aya]}</Text><Text style={s.small}>Quran.com · 57. Taxminiy lotincha o‘qilish. Talaffuzni tilovatdan tinglang.</Text></View>
     <Text style={s.small}>O‘zbekcha ma’no tarjimasi ({script === 'latin' ? 'lotin' : 'kirill'}): {TRANSLATION_SOURCE}</Text>
     <Text style={s.body}>{visible(verse.translation)}</Text>
     {!!verse.footnotes && <Text style={s.small}>{visible(verse.footnotes)}</Text>}
@@ -134,10 +148,11 @@ export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
     {scriptOptions}
     {script === 'latin' && <Text style={s.small}>Lotin yozuvi QuranEnc o‘zbekcha tarjimasidan avtomatik ko‘chirildi; asl matn uchun kirillni tanlang.</Text>}
     {!selected ? <>
-      <View style={s.card}><Text style={s.h2}>Oyat ustida mulohaza</Text><Text style={s.small}>Tanlangan oyatlar to‘plamidan tasodifiy oyat olinadi. Bu fol yoki bashorat emas.</Text>
-        <TextInput accessibilityLabel="Holatingiz (ixtiyoriy)" value={situation} onChangeText={setSituation} placeholder="Holatingizni yozing (ixtiyoriy)" placeholderTextColor={c.muted} multiline maxLength={500} style={[s.input, { minHeight: 72, textAlignVertical: 'top', paddingVertical: 10 }]} />
-        {button('Tasodifiy oyatni ko‘rish', randomAyah)}{ayahLoading && <ActivityIndicator color={c.green} />}
+      <View style={s.card}><Text style={s.h2}>Oyat ustida mulohaza</Text><Text style={s.small}>Mavzuni yozing yoki tasodifiy tanlash uchun bo‘sh qoldiring. Bu fol yoki bashorat emas.</Text>
+        <TextInput accessibilityLabel="Holatingiz (ixtiyoriy)" value={situation} editable={!ayahLoading} onChangeText={v=>{setSituation(v);setAyah(null);setError("");}} placeholder="Holatingizni yozing (ixtiyoriy)" placeholderTextColor={c.muted} multiline maxLength={500} style={[s.input, { minHeight: 72, textAlignVertical: 'top', paddingVertical: 10 }]} />
+        {button(topic?'Oyat tanlash · '+topic:situation.trim()?'Mavzuni tekshirish':'Tasodifiy oyatni ko‘rish', randomAyah)}{ayahLoading && <ActivityIndicator color={c.green} />}
       </View>
+      {selected && !!error && <Text style={[s.small,{color:"#BD654A"}]}>{error}</Text>}
       {ayah && verseCard(ayah, true)}
       {!ayah && <Text style={s.small}>{DISCLAIMER}</Text>}
       <Text style={s.h2}>Suralar — Qur’on tartibida</Text>
@@ -157,6 +172,6 @@ export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
       {!!error && !verses.length && button('Qayta urinish', () => navigate(null), true)}
       {verses.map(verse => verseCard(verse))}
     </>}
-    {!!error && <Text style={[s.small, { color: '#A3332A' }]}>{error}</Text>}
+    {selected && !!error && <Text style={[s.small, { color: '#A3332A' }]}>{error}</Text>}
   </>;
 }

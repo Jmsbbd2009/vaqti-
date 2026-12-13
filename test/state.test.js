@@ -7,7 +7,7 @@ test('saqlangan tanlovlar standart sozlamalar bilan birlashadi', () => {
   const state = hydrate({ city: 'Buxoro', sounds: { Asr: 'off' }, counts: { Subhanalloh: 33 } });
   assert.equal(state.city, 'Buxoro');
   assert.equal(state.sounds.Asr, 'off');
-  assert.equal(state.sounds.Bomdod, 'signal');
+  assert.equal(state.sounds.Bomdod, 'azon');
   assert.equal(state.counts.Subhanalloh, 33);
   assert.equal(nearestCity(...cities.Toshkent), 'Toshkent');
 });

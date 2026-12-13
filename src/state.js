@@ -7,16 +7,16 @@ export const groups = ['Namozdan keyin', 'Ertalab', 'Kechqurun', 'Suralar'];
 export const defaults = {
   city: 'Toshkent', coords: null, dark: false, travel: false, asr: 2, offsets: {}, timetable: null, locationAsked: false,
   notificationAsked: false, notificationTested: false, permissionSetupAsked: false, exactAlarmAsked: false, lockTasbehEnabled: false,
-  goal: 33, zikr: 'Subhanalloh', counts: {}, duoGroup: groups[0], pre: 15,
+  wisdomEnabled: true, soundVersion: 4, goal: 33, zikr: 'Subhanalloh', counts: {}, duoGroup: groups[0], pre: 15,
   friday: true, fridayTime: '08:30',
-  sounds: { Bomdod: 'signal', Quyosh: 'off', Peshin: 'soft', Asr: 'signal', Shom: 'signal', Xufton: 'soft' },
+  sounds: { Bomdod: 'azon', Quyosh: 'off', Peshin: 'azon', Asr: 'azon', Shom: 'azon', Xufton: 'azon' },
   enabled: { Bomdod: true, Quyosh: false, Peshin: true, Asr: true, Shom: true, Xufton: true }
 };
 export function hydrate(raw) {
   if (!raw || typeof raw !== 'object') return { ...defaults };
   return { ...defaults, ...raw, offsets: { ...defaults.offsets, ...raw.offsets },
     counts: { ...raw.counts }, enabled: { ...defaults.enabled, ...raw.enabled },
-    sounds: { ...defaults.sounds, ...raw.sounds } };
+    sounds: { ...defaults.sounds, ...Object.fromEntries(Object.entries(raw.sounds || {}).map(([k,v])=>[k,raw.soundVersion || v==="off" ? v : "azon"])) } };
 }
 export const coordsFor = state => state.coords || cities[state.city] || cities.Toshkent;
 export function timetableKey(state) {

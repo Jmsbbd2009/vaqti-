@@ -39,8 +39,23 @@ test('mulohaza tasodifiy bo‘lib, hukm chiqarmaydi', () => {
   const first = selectReflection(null, () => 0);
   const second = selectReflection(first, () => 0);
   assert.notDeepEqual(first, second);
-  assert.equal(reflections.length, 3);
+  assert.ok(reflections.length >= 28);
   assert.equal(reflectionText(first).split('. ').length, 2);
   assert.match(reflectionText(first, 'qiyinchilik'), /qat’iy javob emas/);
   assert.match(DISCLAIMER, /tasodifiy tanlangan oyat/);
+});
+
+import {findTopic} from '../src/topics.js';
+test('mavzu, tarix va takrorsiz tanlash',()=>{
+ for(const word of ['Mag‘zunlik','МАҲЗУН','qaygʻu'])assert.equal(findTopic(word),'taskin');
+ for(const topic of [undefined,...new Set(reflections.map(x=>x.topic))]){
+   const history=[];
+   const n=reflections.filter(x=>!topic||x.topic===topic).length;
+   for(let i=0;i<n;i++){
+     const x=selectReflection(null,()=>0,topic,history);
+     if(topic)assert.equal(x.topic,topic);
+     history.unshift(x.sura+':'+x.aya);
+   }
+   assert.equal(new Set(history).size,n);
+ }
 });

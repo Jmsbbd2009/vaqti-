@@ -3,7 +3,7 @@
     "name": "Vaqti Yangi",
     "slug": "vaqti",
     "scheme": "vaqti",
-    "version": "3.3.0",
+    "version": "3.4.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
@@ -14,7 +14,7 @@
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.ACCESS_COARSE_LOCATION"
       ],
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000000"
@@ -27,6 +27,7 @@
       }
     },
     "plugins": [
+      "./scripts/withTasbeh.cjs",
       [
         "expo-location",
         {
@@ -38,7 +39,7 @@
         {
           "sounds": [
             "./assets/signal.wav",
-            "./assets/soft.wav"
+            "./assets/azon.mp3", "./assets/soft.wav"
           ]
         }
       ]

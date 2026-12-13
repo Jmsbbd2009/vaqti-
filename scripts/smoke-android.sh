@@ -61,7 +61,13 @@ sleep 2
 adb exec-out screencap -p > verse-screen.png
 adb shell uiautomator dump /sdcard/window.xml
 adb exec-out cat /sdcard/window.xml > verse-ui.xml
-grep -q 'Shu oyatni tinglash' verse-ui.xml
+grep -q 'O‘zbekcha o‘qilishi' verse-ui.xml
+if ! grep -q 'Shu oyatni tinglash' verse-ui.xml; then
+  adb shell input swipe 155 460 155 245 400
+  adb shell uiautomator dump /sdcard/window.xml
+  adb exec-out cat /sdcard/window.xml > verse-ui.xml
+  grep -q 'Shu oyatni tinglash' verse-ui.xml
+fi
 
 # Exercise the immediate tasbeh tap, its lock-screen notification and the
 # compass page on the same release build.
@@ -109,12 +115,45 @@ adb shell input tap $coords
 sleep 5
 adb exec-out screencap -p > tasbeh-lock-screen.png
 adb shell dumpsys notification --noredact > notification-state.txt
-if ! grep -E 'tag=vaqti-tasbeh-lock.*channel=tasbeh' notification-state.txt; then
+if ! grep -E 'tag=vaqti-tasbeh-lock.*channel=tasbeh4.*vis=PUBLIC' notification-state.txt; then
   adb logcat -d -s ReactNativeJS:E AndroidRuntime:E | tail -80
   echo 'Lock-screen notification was not posted.' >&2
   exit 1
 fi
 
+adb shell input keyevent KEYCODE_HOME
+adb shell cmd statusbar expand-notifications
+sleep 2
+for step in 1 2; do
+  adb shell uiautomator dump /sdcard/window.xml
+  adb exec-out cat /sdcard/window.xml > shade.xml
+  read -r kind x y < <(python3 - <<'ACTION'
+import re,xml.etree.ElementTree as ET
+nodes=list(ET.parse('shade.xml').iter('node'))
+for kind in ['+1 tasbeh','expand']:
+ for node in nodes:
+  a=node.attrib
+  if kind in (a.get('text','')+' '+a.get('content-desc','')).lower():
+   x,y,r,b=map(int,re.findall(r'\d+',a['bounds']))
+   print('tap' if kind.startswith('+') else 'expand',(x+r)//2,(y+b)//2)
+   quit()
+print('missing',0,0)
+ACTION
+)
+  if [[ $kind == missing ]]; then break; fi
+  adb shell input tap "$x" "$y"
+  sleep 2
+  if [[ $kind == tap ]]; then
+    adb shell dumpsys notification --noredact > after.txt
+    grep -m1 'android.title=.*Subhanalloh' notification-state.txt
+    grep -m1 'android.title=.*Subhanalloh' after.txt
+    break
+  fi
+done
+adb exec-out screencap -p > shade-screen.png
+adb shell cmd statusbar collapse
+adb shell am start -W -n "$package/.MainActivity"
+sleep 2
 adb shell input tap "$((width * 3 / 12))" "$((height - 85))"
 sleep 3
 adb exec-out screencap -p > qibla-screen.png

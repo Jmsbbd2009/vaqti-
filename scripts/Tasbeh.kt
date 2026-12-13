@@ -1,0 +1,67 @@
+package uz.booleanteam.vaqti3
+
+import android.app.*
+import android.content.*
+import android.graphics.Color
+import com.facebook.react.ReactPackage
+import com.facebook.react.bridge.*
+import com.facebook.react.uimanager.ViewManager
+
+private fun prefs(c: Context) = c.getSharedPreferences("tasbeh4", Context.MODE_PRIVATE)
+private fun show(c: Context) {
+  val p=prefs(c)
+  val nm=c.getSystemService(NotificationManager::class.java)
+  nm.cancel("vaqti-tasbeh-lock",0)
+  if (!p.getBoolean("on",false)) { nm.cancel("vaqti-tasbeh-lock",341); return }
+  if (android.os.Build.VERSION.SDK_INT >= 26) {
+    nm.createNotificationChannel(NotificationChannel("tasbeh4","Qulf ekranidagi tasbeh",NotificationManager.IMPORTANCE_DEFAULT).apply {
+      setSound(null,null); enableVibration(false); setShowBadge(false)
+    })
+  }
+  val name=p.getString("name","") ?: ""
+  val total=p.getInt("base",0)+p.getInt("pending:$name",0)
+  val goal=p.getInt("goal",33)
+  val tap=PendingIntent.getBroadcast(c,341,Intent(c,TasbehReceiver::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+  val open=PendingIntent.getActivity(c,342,Intent(c,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
+  val b=if(android.os.Build.VERSION.SDK_INT>=26) Notification.Builder(c,"tasbeh4") else Notification.Builder(c)
+  nm.notify("vaqti-tasbeh-lock",341,b.setSmallIcon(android.R.drawable.ic_popup_reminder).setColor(Color.rgb(25,99,79))
+    .setContentTitle("$name  •  $total / $goal").setContentText("Sanash uchun +1 ni bosing")
+    .setVisibility(Notification.VISIBILITY_PUBLIC).setOnlyAlertOnce(true).setShowWhen(false)
+    .setOngoing(true).setContentIntent(open).setProgress(goal,minOf(total,goal),false)
+    .addAction(Notification.Action.Builder(android.R.drawable.ic_input_add,"+1 Tasbeh",tap).build()).build())
+}
+class TasbehReceiver : BroadcastReceiver() {
+  override fun onReceive(context: Context, intent: Intent) {
+    val p=prefs(context)
+    if (!p.getBoolean("on",false)) return
+    val k="pending:"+p.getString("name","")
+    p.edit().putInt(k,p.getInt(k,0)+1).commit()
+    show(context)
+  }
+}
+class TasbehModule(val ctx: ReactApplicationContext): ReactContextBaseJavaModule(ctx) {
+  override fun getName()="VaqtiCounter"
+  @ReactMethod fun sync(on:Boolean,name:String,count:Int,goal:Int) {
+    ctx.runOnUiQueueThread {
+      prefs(ctx).edit().putBoolean("on",on).putString("name",name).putInt("base",count).putInt("goal",goal).apply()
+      show(ctx)
+    }
+  }
+  @ReactMethod fun take(promise:Promise) {
+    ctx.runOnUiQueueThread {
+      val p=prefs(ctx)
+      val edit=p.edit()
+      val result=Arguments.createMap()
+      for ((k,v) in p.all) if(k.startsWith("pending:") && v is Int) {
+        result.putInt(k.removePrefix("pending:"),v)
+        edit.remove(k)
+      }
+      edit.commit()
+      promise.resolve(result)
+    }
+  }
+}
+class TasbehPackage: ReactPackage {
+  override fun createNativeModules(ctx:ReactApplicationContext):List<NativeModule> = listOf(TasbehModule(ctx))
+  override fun createViewManagers(ctx:ReactApplicationContext):List<ViewManager<*,*>> = emptyList()
+}
