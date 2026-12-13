@@ -1,6 +1,7 @@
 node_modules/
 .expo/
 dist-check/
+dist/
 android/
 ios/
 *.apk

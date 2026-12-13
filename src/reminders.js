@@ -35,9 +35,19 @@ export function refreshReminders(state) {
   queue = queue.catch(() => {}).then(() => schedule(state));
   return queue;
 }
-export async function askNotificationPermission(state) {
+export async function askNotificationPermission(state, hasAsked = false) {
   await channels();
-  const result = await Notifications.requestPermissionsAsync();
+  const existing = await Notifications.getPermissionsAsync();
+  if (!existing.granted && (hasAsked || !existing.canAskAgain)) return false;
+  const result = existing.granted ? existing : await Notifications.requestPermissionsAsync();
   if (result.granted) await refreshReminders(state);
   return result.granted;
+}
+export async function sendOneTimeTestNotification() {
+  await channels();
+  if (!(await Notifications.getPermissionsAsync()).granted) throw new Error('Bildirishnoma ruxsati yo‘q');
+  return Notifications.scheduleNotificationAsync({
+    content: { title: 'Vaqti sinov xabari', body: 'Bildirishnomalar ishlayapti.', sound: 'signal.wav', data: { tag: 'one-time-test' } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, ...(Platform.OS === 'android' ? { channelId: 'signal' } : {}) }
+  });
 }

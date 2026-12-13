@@ -28,12 +28,39 @@ height=${size#*x}
 adb shell input tap "$((width * 7 / 12))" "$((height - 50))"
 sleep 5
 adb exec-out screencap -p > quran-screen.png
-if adb shell uiautomator dump /sdcard/window.xml; then
-  adb exec-out cat /sdcard/window.xml > quran-ui.xml
-  if ! grep -q 'Oyat ustida mulohaza' quran-ui.xml; then
-    echo 'Qur’on title was not visible in the accessibility hierarchy; inspect screenshot.' >&2
-  fi
-fi
+adb shell uiautomator dump /sdcard/window.xml
+adb exec-out cat /sdcard/window.xml > quran-ui.xml
+grep -q 'Oyat ustida mulohaza' quran-ui.xml
+
+# Open the first sura after scrolling past the reflection card. Its controls
+# must be reachable; otherwise a long sura list can appear to be unresponsive.
+adb shell input swipe "$((width / 2))" "$((height - 150))" "$((width / 2))" "$((height - 420))" 350
+sleep 2
+adb shell uiautomator dump /sdcard/window.xml
+adb exec-out cat /sdcard/window.xml > quran-ui.xml
+coords=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+root = ET.parse('quran-ui.xml').getroot()
+for node in root.iter('node'):
+    if node.attrib.get('text', '').startswith('1. '):
+        nums = list(map(int, re.findall(r'\d+', node.attrib['bounds'])))
+        print((nums[0] + nums[2]) // 2, (nums[1] + nums[3]) // 2)
+        break
+PY
+)
+if [[ -z "$coords" ]]; then echo 'First sura is not reachable.' >&2; exit 1; fi
+adb shell input tap $coords
+sleep 15
+adb exec-out screencap -p > sura-screen.png
+adb shell uiautomator dump /sdcard/window.xml
+adb exec-out cat /sdcard/window.xml > sura-ui.xml
+grep -q 'Butun surani tinglash' sura-ui.xml
+adb shell input swipe "$((width / 2))" "$((height - 145))" "$((width / 2))" "$((height - 420))" 350
+sleep 2
+adb exec-out screencap -p > verse-screen.png
+adb shell uiautomator dump /sdcard/window.xml
+adb exec-out cat /sdcard/window.xml > verse-ui.xml
+grep -q 'Shu oyatni tinglash' verse-ui.xml
 if ! adb shell pidof "$package"; then
   echo 'Vaqti stopped after opening the Qur’on page.' >&2
   exit 1
@@ -42,4 +69,4 @@ if adb logcat -d -s ReactNativeJS:E AndroidRuntime:E | grep -E 'FATAL EXCEPTION|
   echo 'Vaqti reported a runtime error after navigation.' >&2
   exit 1
 fi
-echo 'Release APK remained running after Qur’on tab tap without Metro.'
+echo 'Release APK opened the Qur’on tab and first sura with audio controls without Metro.'

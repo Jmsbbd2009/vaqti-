@@ -12,7 +12,7 @@ Ilovadagi **Qur’on** ekrani [QuranEnc API](https://quranenc.com/uz/home/api/) 
 
 ## Qori tilovati
 
-Erkak qori Mishari Rashid Alafasyning oyatma-oyat yozuvi [Al Quran Cloud](https://alquran.cloud/cdn) API’sidagi `GET https://api.alquran.cloud/v1/surah/{sura}/ar.alafasy` javobidan olinadi. Ilova faqat qaytgan HTTPS audio manzilini ijro qiladi; arabcha matn va o‘zbekcha tarjima QuranEnc’dan alohida olinadi. Gemini TTS Qur’on matnini talaffuz qilish uchun ishlatilmaydi. Hech qanday maxfiy API kaliti APKga yoki ochiq repoga qo‘shilmaydi.
+Erkak qori Mishari Rashid Alafasyning oyatma-oyat yozuvi [Al Quran Cloud](https://alquran.cloud/cdn) API’sidagi `GET https://api.alquran.cloud/v1/surah/{sura}/ar.alafasy` javobidan olinadi. Har oyat alohida ijro qilinadi; “Butun surani tinglash” oyatlarni tartib bilan davom ettiradi va faol oyatni ko‘rsatadi. Ilova faqat qaytgan HTTPS audio manzilini ijro qiladi; arabcha matn va o‘zbekcha tarjima QuranEnc’dan alohida olinadi. Gemini TTS Qur’on matnini talaffuz qilish uchun ishlatilmaydi. Hech qanday maxfiy API kaliti APKga yoki ochiq repoga qo‘shilmaydi.
 
 ## Namoz vaqti
 
@@ -22,4 +22,4 @@ Erkak qori Mishari Rashid Alafasyning oyatma-oyat yozuvi [Al Quran Cloud](https:
 
 Tasodifiy tanlov faqat `src/quran.js`dagi qo‘lda tekshiriladigan 13:28, 39:53 va 94:5 oyatlar to‘plamidan olinadi. Oyat arabchasi va tarjimasi har safar manba API’sidan olinadi. Holat matni ixtiyoriy: serverga yuborilmaydi va qurilmada saqlanmaydi. Mulohaza 2–3 gapdan iborat, foydalanuvchiga hukm yoki qat’iy yechim bermaydi. Javobda manba (sura va oyat), arabcha matn, manbasi yozilgan o‘zbekcha tarjima, qisqa mulohaza va tasodifiy tanlov haqidagi eslatma ko‘rsatiladi. Matnni avtomatik “fol” yoki bashorat sifatida talqin qilish yo‘q.
 
-Manba dokumentatsiyasi: [QuranEnc API](https://quranenc.com/uz/home/api/). Tarjima muallifligi: [QuranEnc o‘zbekcha tarjima katalogi](https://quranenc.com/uz/home). API javobidagi tarjima va izohlar manbaning o‘z matni, ilova ularni tahrir qilmaydi.
+Manba dokumentatsiyasi: [QuranEnc API](https://quranenc.com/uz/home/api/). Tarjima muallifligi: [QuranEnc o‘zbekcha tarjima katalogi](https://quranenc.com/uz/home). API javobidagi kirill tarjima va izohlar o‘zgarmasdan saqlanadi. “O‘zbekcha lotin” avtomatik transliteratsiya bo‘lib, manbaning alohida lotin tarjimasi sifatida taqdim etilmaydi.

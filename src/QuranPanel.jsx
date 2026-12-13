@@ -1,47 +1,107 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { DISCLAIMER, getAyah, getSura, getSuraAudio, getSurahNames, offlineSurahNames, RECITER, reflectionText, selectReflection, TRANSLATION_SOURCE } from './quran.js';
+import { uzbekLatin } from './uzbekLatin.js';
 
 const verseCache = number => `quran-sura-${number}-uzbek-rwwad-v1`;
 
-export default function QuranPanel({ s, c, button }) {
+export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
   const [names, setNames] = useState(offlineSurahNames), [selected, setSelected] = useState(null);
-  const [verses, setVerses] = useState([]), [audioUrls, setAudioUrls] = useState({});
-  const [error, setError] = useState(''), [loading, setLoading] = useState(false), [playingVerse, setPlayingVerse] = useState(null);
+  const [verses, setVerses] = useState([]);
+  const [error, setError] = useState(''), [loading, setLoading] = useState(false), [playback, setPlayback] = useState(null), [script, setScript] = useState('latin');
   const [situation, setSituation] = useState(''), [reflection, setReflection] = useState(null), [ayah, setAyah] = useState(null), [ayahLoading, setAyahLoading] = useState(false);
   const player = useAudioPlayer(null);
   const audioStatus = useAudioPlayerStatus(player);
+  const playbackRef = useRef(null), audioUrlsRef = useRef({}), requestRef = useRef(0), finishHandledRef = useRef(false);
 
   useEffect(() => {
     let active = true;
     getSurahNames().then(data => { if (active) setNames(data); }).catch(() => {});
-    return () => { active = false; player.pause(); };
+    return () => { active = false; requestRef.current++; player.pause(); };
   }, [player]);
   useEffect(() => {
     if (!selected) return;
     let active = true;
-    player.pause(); setPlayingVerse(null); setVerses([]); setAudioUrls({}); setLoading(true); setError('');
+    requestRef.current++;
+    player.pause(); playbackRef.current = null; setPlayback(null);
+    audioUrlsRef.current = {}; setVerses([]); setLoading(true); setError('');
     AsyncStorage.getItem(verseCache(selected)).then(cached => { if (cached && active) setVerses(JSON.parse(cached)); }).catch(() => {});
     getSura(selected).then(data => {
       if (active) setVerses(data);
       AsyncStorage.setItem(verseCache(selected), JSON.stringify(data)).catch(() => {});
     }).catch(() => { if (active) setError('Sura yuklanmadi. Internetni tekshiring yoki qayta urinib ko‘ring.'); })
       .finally(() => { if (active) setLoading(false); });
-    getSuraAudio(selected).then(data => { if (active) setAudioUrls(data); }).catch(() => {});
-    return () => { active = false; };
+    getSuraAudio(selected).then(data => { if (active) audioUrlsRef.current = data; }).catch(() => {});
+    return () => { active = false; requestRef.current++; };
   }, [selected, player]);
 
+  useEffect(() => {
+    if (!audioStatus.didJustFinish) { finishHandledRef.current = false; return; }
+    if (finishHandledRef.current) return;
+    finishHandledRef.current = true;
+    const current = playbackRef.current;
+    if (current?.mode === 'surah' && current.aya < current.total) {
+      const nextAya = current.aya + 1, url = audioUrlsRef.current[nextAya];
+      if (url) {
+        const next = { ...current, aya: nextAya };
+        playbackRef.current = next; setPlayback(next);
+        player.replace(url); player.play();
+        return;
+      }
+    }
+    playbackRef.current = null; setPlayback(null);
+  }, [audioStatus.didJustFinish, player]);
+  useEffect(() => {
+    if (audioStatus.error) {
+      playbackRef.current = null; setPlayback(null);
+      setError('Tilovat uzildi. Internetni tekshirib qayta urinib ko‘ring.');
+    }
+  }, [audioStatus.error]);
+
+  function stop() {
+    requestRef.current++;
+    player.pause(); playbackRef.current = null; setPlayback(null);
+  }
+  function navigate(number) { stop(); setSelected(number); onNavigate(); }
+  async function urlsFor(number) {
+    if (selected === number && Object.keys(audioUrlsRef.current).length) return audioUrlsRef.current;
+    const data = await getSuraAudio(number);
+    if (selected === number) audioUrlsRef.current = data;
+    return data;
+  }
   async function playVerse(verse) {
-    const key = `${verse.sura}:${verse.aya}`;
-    if (playingVerse === key && audioStatus.playing) { player.pause(); return; }
+    const current = playbackRef.current;
+    if (current?.mode === 'verse' && current.sura === verse.sura && current.aya === verse.aya) {
+      if (audioStatus.playing) player.pause(); else player.play();
+      return;
+    }
+    const request = ++requestRef.current;
     try {
-      const url = selected === verse.sura && audioUrls[verse.aya] ? audioUrls[verse.aya] : (await getSuraAudio(verse.sura))[verse.aya];
-      if (!url) throw new Error('Tilovat mavjud emas');
-      if (playingVerse !== key) player.replace(url);
-      setPlayingVerse(key); player.play(); setError('');
-    } catch { setError('Qori ovozini yuklab bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring.'); }
+      const url = (await urlsFor(verse.sura))[verse.aya];
+      if (!url || request !== requestRef.current) return;
+      const next = { mode: 'verse', sura: verse.sura, aya: verse.aya };
+      player.replace(url); playbackRef.current = next; setPlayback(next);
+      player.play(); setError('');
+    } catch { if (request === requestRef.current) setError('Qori ovozini yuklab bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring.'); }
+  }
+  async function playSurah() {
+    const current = playbackRef.current;
+    if (current?.mode === 'surah' && current.sura === selected) {
+      if (audioStatus.playing) player.pause(); else player.play();
+      return;
+    }
+    if (!verses.length) { setError('Avval sura oyatlari yuklanishini kuting.'); return; }
+    const request = ++requestRef.current;
+    try {
+      const urls = await urlsFor(selected);
+      if (request !== requestRef.current) return;
+      if (verses.some(verse => !urls[verse.aya])) throw new Error('To‘liq tilovat mavjud emas');
+      const next = { mode: 'surah', sura: selected, aya: 1, total: verses.length };
+      player.replace(urls[1]); playbackRef.current = next; setPlayback(next);
+      player.play(); setError('');
+    } catch { if (request === requestRef.current) setError('Butun sura tilovatini yuklab bo‘lmadi. Internetni tekshiring.'); }
   }
   async function randomAyah() {
     const item = selectReflection(reflection);
@@ -51,20 +111,28 @@ export default function QuranPanel({ s, c, button }) {
     finally { setAyahLoading(false); }
   }
   const nameFor = number => names.find(x => x.number === number)?.name || `${number}-sura`;
-  const verseCard = (verse, isReflection = false) => <View key={`${verse.sura}:${verse.aya}`} style={s.card}>
-    <Text style={s.settingLabel}>Manba: {nameFor(verse.sura)} surasi, {verse.sura}:{verse.aya}</Text>
+  const visible = value => script === 'latin' ? uzbekLatin(value) : value;
+  const verseCard = (verse, isReflection = false) => <View key={`${verse.sura}:${verse.aya}`} style={[s.card, playback?.sura === verse.sura && playback.aya === verse.aya && { backgroundColor: c.pale, borderColor: c.gold, borderWidth: 2 }]}>
+    <Text style={s.settingLabel}>Manba: {visible(nameFor(verse.sura))} surasi, {verse.sura}:{verse.aya}</Text>
+    {playback?.sura === verse.sura && playback.aya === verse.aya && <Text style={{ color: c.green, fontWeight: '800' }}>🔊 Hozir o‘qilayotgan oyat</Text>}
     <Text style={s.small}>Arabcha matn:</Text><Text style={s.arabic}>{verse.arabic}</Text>
-    <Text style={s.small}>O‘zbekcha ma’no tarjimasi: {TRANSLATION_SOURCE}</Text>
-    <Text style={s.body}>{verse.translation}</Text>
-    {!!verse.footnotes && <Text style={s.small}>{verse.footnotes}</Text>}
+    <Text style={s.small}>O‘zbekcha ma’no tarjimasi ({script === 'latin' ? 'lotin' : 'kirill'}): {TRANSLATION_SOURCE}</Text>
+    <Text style={s.body}>{visible(verse.translation)}</Text>
+    {!!verse.footnotes && <Text style={s.small}>{visible(verse.footnotes)}</Text>}
     {isReflection && <><Text style={s.settingLabel}>Qisqa mulohaza / xulosa:</Text><Text style={s.body}>{reflectionText(reflection, situation)}</Text></>}
-    <Pressable accessibilityRole="button" onPress={() => playVerse(verse)} style={s.buttonSecondary}>
-      <Text style={[s.buttonTextSecondary, { padding: 12 }]}>{playingVerse === `${verse.sura}:${verse.aya}` && audioStatus.playing ? '⏸ To‘xtatish' : '▶ Qori tilovati'}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${verse.sura}:${verse.aya} oyat tilovati`} onPress={() => playVerse(verse)} style={s.buttonSecondary}>
+      <Text style={[s.buttonTextSecondary, { padding: 12 }]}>{playback?.mode === 'verse' && playback.sura === verse.sura && playback.aya === verse.aya ? (audioStatus.playing ? '⏸ Pauza' : '▶ Davom ettirish') : '▶ Shu oyatni tinglash'}</Text>
     </Pressable>
     <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`https://quranenc.com/uz/browse/uzbek_rwwad/${verse.sura}`)}><Text style={{ color: c.green, fontWeight: '700', paddingVertical: 8 }}>QuranEnc manbasida ko‘rish ↗</Text></Pressable>
     {isReflection && <Text style={s.small}>{DISCLAIMER}</Text>}
   </View>;
+  const scriptOptions = <View style={s.wrap}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: script === 'latin' }} onPress={() => setScript('latin')} style={[s.chip, script === 'latin' && s.chipActive]}><Text style={[s.chipText, script === 'latin' && s.chipTextActive]}>O‘zbekcha lotin</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: script === 'cyrillic' }} onPress={() => setScript('cyrillic')} style={[s.chip, script === 'cyrillic' && s.chipActive]}><Text style={[s.chipText, script === 'cyrillic' && s.chipTextActive]}>O‘zbekcha kirill</Text></Pressable>
+  </View>;
   return <>
+    {scriptOptions}
+    {script === 'latin' && <Text style={s.small}>Lotin yozuvi QuranEnc o‘zbekcha tarjimasidan avtomatik ko‘chirildi; asl matn uchun kirillni tanlang.</Text>}
     {!selected ? <>
       <View style={s.card}><Text style={s.h2}>Oyat ustida mulohaza</Text><Text style={s.small}>Tanlangan oyatlar to‘plamidan tasodifiy oyat olinadi. Bu fol yoki bashorat emas.</Text>
         <TextInput accessibilityLabel="Holatingiz (ixtiyoriy)" value={situation} onChangeText={setSituation} placeholder="Holatingizni yozing (ixtiyoriy)" placeholderTextColor={c.muted} multiline maxLength={500} style={[s.input, { minHeight: 72, textAlignVertical: 'top', paddingVertical: 10 }]} />
@@ -74,17 +142,19 @@ export default function QuranPanel({ s, c, button }) {
       {!ayah && <Text style={s.small}>{DISCLAIMER}</Text>}
       <Text style={s.h2}>Suralar — Qur’on tartibida</Text>
       <Text style={s.small}>Surani tanlang. Ro‘yxat internet bo‘lmasa ham ochiladi.</Text>
-      <View style={s.card}>{names.map(item => <Pressable key={item.number} onPress={() => setSelected(item.number)} style={s.cityRow}><Text style={s.settingLabel}>{item.number}. {item.name}</Text></Pressable>)}</View>
+      <View style={s.card}>{names.map(item => <Pressable key={item.number} accessibilityRole="button" onPress={() => navigate(item.number)} style={s.cityRow}><Text style={s.settingLabel}>{item.number}. {visible(item.name)}</Text></Pressable>)}</View>
     </> : <>
-      {button('← Suralar ro‘yxati', () => { player.pause(); setSelected(null); }, true)}
-      <Text style={s.h2}>{selected}. {nameFor(selected)}</Text>
+      {button('← Suralar ro‘yxati', () => navigate(null), true)}
+      <Text style={s.h2}>{selected}. {visible(nameFor(selected))}</Text>
       <Text style={s.small}>Arabcha matn va o‘zbekcha tarjima: QuranEnc. Erkak qori: {RECITER} (Al Quran Cloud). Tilovat uchun internet kerak.</Text>
       <View style={s.quickRow}>
-        {selected > 1 && <View style={{ flex: 1 }}>{button('← Oldingi sura', () => setSelected(selected - 1), true)}</View>}
-        {selected < 114 && <View style={{ flex: 1 }}>{button('Keyingi sura →', () => setSelected(selected + 1), true)}</View>}
+        {selected > 1 && <View style={{ flex: 1 }}>{button('← Oldingi sura', () => navigate(selected - 1), true)}</View>}
+        {selected < 114 && <View style={{ flex: 1 }}>{button('Keyingi sura →', () => navigate(selected + 1), true)}</View>}
       </View>
+      {button(playback?.mode === 'surah' && playback.sura === selected ? (audioStatus.playing ? '⏸ Butun surani pauza qilish' : '▶ Surani davom ettirish') : '▶ Butun surani tinglash', playSurah)}
+      {playback?.sura === selected && <Text style={s.settingLabel}>Hozir: {selected}:{playback.aya} · {playback.mode === 'surah' ? 'sura ketma-ket' : 'bitta oyat'}</Text>}
       {loading && !verses.length && <ActivityIndicator color={c.green} />}
-      {!!error && !verses.length && button('Qayta urinish', () => setSelected(null), true)}
+      {!!error && !verses.length && button('Qayta urinish', () => navigate(null), true)}
       {verses.map(verse => verseCard(verse))}
     </>}
     {!!error && <Text style={[s.small, { color: '#A3332A' }]}>{error}</Text>}
