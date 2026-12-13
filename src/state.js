@@ -2,10 +2,11 @@ import { cities, minuteLabel, prayerTimes, uzDate } from './prayer.js';
 
 export const names = ['Bomdod', 'Quyosh', 'Peshin', 'Asr', 'Shom', 'Xufton'];
 export const zikrs = ['Subhanalloh', 'Alhamdulillah', 'Allohu akbar', 'Astag‘firulloh'];
+export const STORE_KEY = 'vaqti-state';
 export const groups = ['Namozdan keyin', 'Ertalab', 'Kechqurun', 'Suralar'];
 export const defaults = {
   city: 'Toshkent', coords: null, dark: false, travel: false, asr: 2, offsets: {}, timetable: null, locationAsked: false,
-  notificationAsked: false, notificationTested: false,
+  notificationAsked: false, notificationTested: false, permissionSetupAsked: false, exactAlarmAsked: false, lockTasbehEnabled: false,
   goal: 33, zikr: 'Subhanalloh', counts: {}, duoGroup: groups[0], pre: 15,
   friday: true, fridayTime: '08:30',
   sounds: { Bomdod: 'signal', Quyosh: 'off', Peshin: 'soft', Asr: 'signal', Shom: 'signal', Xufton: 'soft' },

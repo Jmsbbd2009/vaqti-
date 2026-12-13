@@ -6,33 +6,38 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false })
 });
 
-let queue = Promise.resolve();
+let queue = Promise.resolve(), channelSetup, scheduledSignature = null, scheduledAt = 0;
 async function channels() {
   if (Platform.OS !== 'android') return;
-  for (const [id, name, sound] of [
+  channelSetup ||= Promise.all([
     ['signal', 'Namoz signali', 'signal.wav'], ['soft', 'Yumshoq signal', 'soft.wav'], ['off', 'Ovozsiz', null]
-  ]) {
-    await Notifications.setNotificationChannelAsync(id, {
+  ].map(([id, name, sound]) => Notifications.setNotificationChannelAsync(id, {
       name, importance: Notifications.AndroidImportance.DEFAULT, sound, vibrationPattern: id === 'off' ? [0] : [0, 120]
-    });
-  }
+    }))).catch(error => { channelSetup = null; throw error; });
+  return channelSetup;
 }
 async function schedule(state) {
   await channels();
-  await Notifications.cancelAllScheduledNotificationsAsync();
   const { granted } = await Notifications.getPermissionsAsync();
-  if (!granted) return;
+  if (!granted) { await Notifications.cancelAllScheduledNotificationsAsync(); return false; }
+  await Notifications.cancelAllScheduledNotificationsAsync();
   // iOS has a 64 pending notification limit; five days stay below it.
   const days = Platform.OS === 'ios' ? 5 : 30;
-  for (const event of reminderEvents(state, Date.now(), days)) {
-    await Notifications.scheduleNotificationAsync({
+  const events = reminderEvents(state, Date.now(), days);
+  for (let start = 0; start < events.length; start += 12) {
+    await Promise.all(events.slice(start, start + 12).map(event => Notifications.scheduleNotificationAsync({
       content: { title: event.title, body: event.body, sound: event.sound === 'off' ? false : `${event.sound}.wav`, data: { tag: event.tag } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(event.at), ...(Platform.OS === 'android' ? { channelId: event.sound } : {}) }
-    });
+    })));
   }
+  return true;
 }
 export function refreshReminders(state) {
-  queue = queue.catch(() => {}).then(() => schedule(state));
+  const signature = JSON.stringify([new Date().toISOString().slice(0, 10), state.city, state.coords, state.asr, state.offsets, state.pre, state.friday, state.fridayTime, state.sounds, state.enabled, state.timetable]);
+  queue = queue.catch(() => {}).then(async () => {
+    if (signature === scheduledSignature && Date.now() - scheduledAt < 6 * 3600000) return;
+    if (await schedule(state)) { scheduledSignature = signature; scheduledAt = Date.now(); }
+  });
   return queue;
 }
 export async function askNotificationPermission(state, hasAsked = false) {
