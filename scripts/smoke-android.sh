@@ -83,27 +83,37 @@ if [[ -z "$coords" ]]; then echo 'Tasbeh counter was not tappable.' >&2; exit 1;
 adb shell input tap $coords
 sleep 1
 
-for attempt in 1 2 3; do
+coords=''
+for attempt in 1 2 3 4 5 6; do
   adb shell input swipe "$((width / 2))" "$((height - 150))" "$((width / 2))" "$((height - 430))" 300
   adb shell uiautomator dump /sdcard/window.xml
   adb exec-out cat /sdcard/window.xml > tasbeh-ui.xml
-  if grep -q 'Qulf ekranida tasbeh' tasbeh-ui.xml; then break; fi
-done
-coords=$(python3 - <<'PY'
+  coords=$(python3 - "$height" <<'PY'
 import re, xml.etree.ElementTree as ET
+import sys
+height = int(sys.argv[1])
 for node in ET.parse('tasbeh-ui.xml').getroot().iter('node'):
     if 'Switch' in node.attrib.get('class', ''):
         nums = list(map(int, re.findall(r'\d+', node.attrib['bounds'])))
-        print((nums[0] + nums[2]) // 2, (nums[1] + nums[3]) // 2)
-        break
+        x, y = (nums[0] + nums[2]) // 2, (nums[1] + nums[3]) // 2
+        if 80 < y < height - 135:
+            print(x, y)
+            break
 PY
-)
+  )
+  if [[ -n "$coords" ]] && grep -q 'Qulf ekranida tasbeh' tasbeh-ui.xml; then break; fi
+done
+adb exec-out screencap -p > tasbeh-switch-screen.png
 if [[ -z "$coords" ]]; then echo 'Lock-screen tasbeh switch was not reachable.' >&2; exit 1; fi
 adb shell input tap $coords
 sleep 5
 adb exec-out screencap -p > tasbeh-lock-screen.png
 adb shell dumpsys notification --noredact > notification-state.txt
-grep -q 'vaqti-tasbeh-lock' notification-state.txt
+if ! grep -q 'vaqti-tasbeh-lock' notification-state.txt; then
+  adb logcat -d -s ReactNativeJS:E AndroidRuntime:E | tail -80
+  echo 'Lock-screen notification was not posted.' >&2
+  exit 1
+fi
 
 adb shell input tap "$((width * 3 / 12))" "$((height - 85))"
 sleep 3

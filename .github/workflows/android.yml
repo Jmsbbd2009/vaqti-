@@ -53,6 +53,9 @@ jobs:
             sura-screen.png
             verse-screen.png
             tasbeh-screen.png
+            tasbeh-switch-screen.png
             tasbeh-lock-screen.png
             qibla-screen.png
+            tasbeh-ui.xml
+            notification-state.txt
           if-no-files-found: warn
