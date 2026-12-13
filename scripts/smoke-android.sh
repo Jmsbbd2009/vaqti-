@@ -25,7 +25,7 @@ size=$(adb shell wm size | tr -d '\r' | tail -n 1 | awk '{print $3}')
 width=${size%x*}
 height=${size#*x}
 # Six equal tabs: Qur’on is the fourth, whose centre is 7/12 of the width.
-adb shell input tap "$((width * 7 / 12))" "$((height - 50))"
+adb shell input tap "$((width * 7 / 12))" "$((height - 85))"
 sleep 5
 adb exec-out screencap -p > quran-screen.png
 adb shell uiautomator dump /sdcard/window.xml
