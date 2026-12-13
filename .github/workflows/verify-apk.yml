@@ -1,0 +1,51 @@
+name: Verify packaged Android release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-apk.yml']
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Android build run ID
+        required: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build || '49117195532' }}
+          name: Vaqti-3.4.0-APK
+          path: android/app/build/outputs/apk/release
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch APK without Metro
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: bash scripts/smoke-android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Vaqti-Quran-Screens
+          path: |
+            quran-screen.png
+            sura-screen.png
+            verse-screen.png
+            tasbeh-screen.png
+            tasbeh-switch-screen.png
+            tasbeh-lock-screen.png
+            shade-screen.png
+            qibla-screen.png
+            tasbeh-ui.xml
+            notification-state.txt
+          if-no-files-found: warn
