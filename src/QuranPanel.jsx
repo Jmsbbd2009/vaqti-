@@ -5,6 +5,8 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { DISCLAIMER, getAyah, getSura, getSuraAudio, getSurahNames, offlineSurahNames, RECITER, reflectionText, selectReflection, TRANSLATION_SOURCE } from './quran.js';
 import { uzbekLatin } from './uzbekLatin.js';
 
+import savedVerses from './verses.json';
+import {verifiedVerse} from './quran.js';
 import readings from './readings.json';
 import {findTopic} from './topics.js';
 const verseCache = number => `quran-sura-${number}-uzbek-rwwad-v1`;
@@ -116,7 +118,8 @@ export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
       const key='reflection-history-4';
       const history=JSON.parse(await AsyncStorage.getItem(key)||'[]');
       const item=selectReflection(reflection,Math.random,topic,history);
-      const verse=await getAyah(item.sura,item.aya);
+      const raw=savedVerses[item.sura+':'+item.aya];
+      const verse=raw?verifiedVerse(raw,item.sura,item.aya):await getAyah(item.sura,item.aya);
       const id=item.sura+':'+item.aya;
       await AsyncStorage.setItem(key,JSON.stringify([id,...history.filter(x=>x!==id)]));
        setReflection(item); setAyah(verse); }
@@ -129,7 +132,7 @@ export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
     <Text style={s.settingLabel}>Manba: {visible(nameFor(verse.sura))} surasi, {verse.sura}:{verse.aya}</Text>
     {playback?.sura === verse.sura && playback.aya === verse.aya && <Text style={{ color: c.green, fontWeight: '800' }}>🔊 Hozir o‘qilayotgan oyat</Text>}
     <Text style={s.small}>Arabcha matn:</Text><Text style={s.arabic}>{verse.arabic}</Text>
-    <View style={{backgroundColor:c.pale,borderRadius:16,padding:14,gap:7}}><Text style={s.settingLabel}>O‘zbekcha o‘qilishi</Text><Text selectable style={[s.body,{fontSize:18,lineHeight:29}]}>{readings[verse.sura+':'+verse.aya]}</Text><Text style={s.small}>Quran.com · 57. Taxminiy lotincha o‘qilish. Talaffuzni tilovatdan tinglang.</Text></View>
+    <View style={{backgroundColor:c.pale,borderRadius:16,padding:14,gap:7}}><Text style={s.settingLabel}>O‘zbekcha o‘qilishi</Text><Text selectable style={[s.body,{fontSize:18,lineHeight:29}]}>{readings[verse.sura+':'+verse.aya]}</Text><Text style={s.small}>Quran.com · So‘zma-so‘z transliteratsiyadan moslandi. O‘qilishi taxminiy. Talaffuzni tilovatdan tinglang.</Text></View>
     <Text style={s.small}>O‘zbekcha ma’no tarjimasi ({script === 'latin' ? 'lotin' : 'kirill'}): {TRANSLATION_SOURCE}</Text>
     <Text style={s.body}>{visible(verse.translation)}</Text>
     {!!verse.footnotes && <Text style={s.small}>{visible(verse.footnotes)}</Text>}

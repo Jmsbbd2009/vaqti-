@@ -63,5 +63,5 @@ class TasbehModule(val ctx: ReactApplicationContext): ReactContextBaseJavaModule
 }
 class TasbehPackage: ReactPackage {
   override fun createNativeModules(ctx:ReactApplicationContext):List<NativeModule> = listOf(TasbehModule(ctx))
-  override fun createViewManagers(ctx:ReactApplicationContext):List<ViewManager<*,*>> = emptyList()
+  override fun createViewManagers(ctx:ReactApplicationContext):List<ViewManager<in Nothing,in Nothing>> = emptyList()
 }

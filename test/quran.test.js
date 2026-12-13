@@ -59,3 +59,15 @@ test('mavzu, tarix va takrorsiz tanlash',()=>{
    assert.equal(new Set(history).size,n);
  }
 });
+
+import {readFileSync} from 'node:fs';
+test('offline oyatlar va o‘qilish raqamlari',()=>{
+ const read=name=>JSON.parse(readFileSync(new URL('../src/'+name+'.json',import.meta.url),'utf8'));
+ const verses=read('verses'),reading=read('readings');
+ assert.equal(Object.keys(reading).length,6236);
+ for(const {sura,aya} of reflections){
+   const id=sura+':'+aya;
+   assert.ok(verifiedVerse(verses[id],sura,aya).translation);
+   assert.ok(reading[id]);
+ }
+});
