@@ -22,12 +22,11 @@ private fun show(c: Context) {
   val total=p.getInt("base",0)+p.getInt("pending:$name",0)
   val goal=p.getInt("goal",33)
   val tap=PendingIntent.getBroadcast(c,341,Intent(c,TasbehReceiver::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-  val open=PendingIntent.getActivity(c,342,Intent(c,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
   val b=if(android.os.Build.VERSION.SDK_INT>=26) Notification.Builder(c,"tasbeh4") else Notification.Builder(c)
   nm.notify("vaqti-tasbeh-lock",341,b.setSmallIcon(android.R.drawable.ic_popup_reminder).setColor(Color.rgb(25,99,79))
     .setContentTitle("$name  •  $total / $goal").setContentText("Sanash uchun +1 ni bosing")
     .setVisibility(Notification.VISIBILITY_PUBLIC).setOnlyAlertOnce(true).setShowWhen(false)
-    .setOngoing(true).setContentIntent(open).setProgress(goal,minOf(total,goal),false)
+    .setOngoing(true).setContentIntent(tap).setProgress(goal,minOf(total,goal),false)
     .addAction(Notification.Action.Builder(android.R.drawable.ic_input_add,"+1 Tasbeh",tap).build()).build())
 }
 class TasbehReceiver : BroadcastReceiver() {

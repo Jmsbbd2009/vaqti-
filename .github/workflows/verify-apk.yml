@@ -20,7 +20,7 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.build || '49117195532' }}
-          name: Vaqti-3.4.0-APK
+          name: Vaqti-3.5.0-APK
           path: android/app/build/outputs/apk/release
       - name: Enable KVM
         run: |

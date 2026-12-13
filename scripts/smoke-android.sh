@@ -157,6 +157,28 @@ ACTION
 done
 adb exec-out screencap -p > shade-screen.png
 [[ $kind == tap ]]
+adb shell cmd statusbar expand-notifications
+sleep 1
+adb shell uiautomator dump /sdcard/window.xml
+adb exec-out cat /sdcard/window.xml > shade.xml
+coords=$(python3 - <<'BODY'
+import re, xml.etree.ElementTree as ET
+for node in ET.parse('shade.xml').iter('node'):
+    if 'Subhanalloh' in node.attrib.get('text','') and '2 / 33' in node.attrib.get('text',''):
+        l,t,r,b=map(int,re.findall(r'\d+',node.attrib['bounds']))
+        print((l+r)//2,(t+b)//2)
+        break
+BODY
+)
+if [[ -z "$coords" ]]; then echo 'Tasbeh notification body was not reachable.' >&2; exit 1; fi
+adb shell input tap $coords
+sleep 2
+adb shell dumpsys notification --noredact > after-body.txt
+grep -q 'android.title=.*Subhanalloh.* 3 / 33' after-body.txt
+if adb shell dumpsys activity activities | grep -E 'mResumed.*uz.booleanteam.vaqti3|topResumedActivity.*uz.booleanteam.vaqti3'; then
+  echo 'Tapping notification body opened the app.' >&2
+  exit 1
+fi
 adb shell cmd statusbar collapse
 adb shell am start -W -n "$package/.MainActivity"
 sleep 2
