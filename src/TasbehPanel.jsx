@@ -11,8 +11,8 @@ export default function TasbehPanel({ s, c, count, goal, zikr, zikrs, goalInput,
     <View style={{ backgroundColor: '#050807', borderRadius: 30, paddingTop: 15, paddingBottom: 12, overflow: 'hidden' }}>
       <View style={{ paddingHorizontal: 28 }}><Text style={{ color: '#C7D2CD', fontSize: 12, letterSpacing: 2, fontWeight: '700' }}>BUGUNGI TASBEH</Text><Text style={{ color: '#FFFDF6', fontSize: 45, fontWeight: '300', fontVariant: ['tabular-nums'] }}>{count}<Text style={{ fontSize: 21, color: '#AABCB3' }}> / {goal}</Text></Text></View>
       <Animated.View style={{ transform: [{ scale }] }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Tasbeh sanash, bir qo‘shish" onPressIn={() => animate(.98)} onPress={onCount} onPressOut={() => animate(1)} style={{ height: 174, justifyContent: 'center' }}>
-          <Svg width="100%" height={155} viewBox="0 70 340 180" preserveAspectRatio="xMidYMid slice">
+        <Pressable accessibilityRole="button" accessibilityLabel="Tasbeh sanash, bir qo‘shish" onPressIn={() => animate(.98)} onPress={onCount} onPressOut={() => animate(1)} style={{ height: 143, justifyContent: 'center' }}>
+          <Svg width="100%" height={130} viewBox="0 70 340 180" preserveAspectRatio="xMidYMid slice">
             <Defs><LinearGradient id="pearl" x1="0" x2="0.9" y1="0" y2="1"><Stop offset="0" stopColor="#FFFDF5"/><Stop offset="0.48" stopColor="#D9D9CF"/><Stop offset="1" stopColor="#A0A9A3"/></LinearGradient><LinearGradient id="shine" x1="0" x2="1" y1="0" y2="1"><Stop offset="0" stopColor="#F2D79E"/><Stop offset="1" stopColor="#CE9F56"/></LinearGradient></Defs>
             <Path d="M-28 245 Q 122 135 370 90" stroke="#87948E" strokeWidth={3} fill="none" opacity={.75}/>
             {beads.map(([x,y], i) => <React.Fragment key={i}><Circle cx={x + 3} cy={y + 7} r={37} fill="#36413D" opacity={.35}/><Circle cx={x} cy={y} r={36} fill={(count % Math.max(1, goal)) > i ? 'url(#shine)' : 'url(#pearl)'}/><Circle cx={x - 11} cy={y - 13} r={9} fill="white" opacity={.27}/></React.Fragment>)}
