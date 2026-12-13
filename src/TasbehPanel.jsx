@@ -23,7 +23,7 @@ export default function TasbehPanel({ s, c, count, goal, zikr, zikrs, goalInput,
           <Circle cx={132} cy={132} r={RADIUS} fill="none" stroke={c.gold} strokeWidth={12} strokeLinecap="round" strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`} strokeDashoffset={CIRCUMFERENCE * (1 - progress)} rotation={-90} origin="132,132" />
         </Svg>
         <Animated.View style={{ transform: [{ scale }] }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Tasbeh sanash, bir qo‘shish" onPressIn={() => { animate(.94); onCount(); }} onPressOut={() => animate(1)} style={{ width: 186, height: 186, borderRadius: 93, backgroundColor: "transparent", alignItems: 'center', justifyContent: 'center', elevation: 0, shadowColor: '#000', shadowOpacity: .15, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Tasbeh sanash, bir qo‘shish" onPressIn={() => animate(.94)} onPress={onCount} onPressOut={() => animate(1)} style={{ width: 186, height: 186, borderRadius: 93, backgroundColor: "transparent", alignItems: 'center', justifyContent: 'center', elevation: 0, shadowColor: '#000', shadowOpacity: .15, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } }}>
             <Text style={{ color: c.gold, fontSize: 10, fontWeight: '800', letterSpacing: 2 }}>SANOQ</Text>
             <Text style={{ color: '#FFFFFF', fontSize: 62, fontWeight: '300', fontVariant: ['tabular-nums'], marginVertical: 2 }}>{count}</Text>
             <Text style={{ color: '#D9E8DD', fontSize: 13, fontWeight: '700' }}>BOSING  +1</Text>
@@ -36,7 +36,7 @@ export default function TasbehPanel({ s, c, count, goal, zikr, zikrs, goalInput,
     <View style={s.card}>
       <Text style={s.h2}>Maqsadni moslash</Text>
       <View style={s.wrap}><TextInput accessibilityLabel="Kunlik maqsad" keyboardType="number-pad" value={goalInput} onChangeText={setGoalInput} style={[s.input, { width: 105, textAlign: 'center' }]} />{button('Saqlash', onSaveGoal, true)}{button('Nolga tushirish', onReset, true)}</View>
-      <Text style={s.small}>Sanoq shu telefonda saqlanadi. Tugmani bosishingiz bilan ortadi.</Text>
+      <Text style={s.small}>Sanoq shu telefonda saqlanadi. Sanash uchun doiraga teging.</Text>
     </View>
     <View style={s.card}>
       <View style={s.setting}><View style={{ flex: 1 }}><Text style={s.settingLabel}>Qulf ekranida tasbeh</Text><Text style={s.small}>Bildirishnomadagi “+1 Tasbeh” tugmasi</Text></View><Switch value={lockEnabled} onValueChange={onToggleLock} trackColor={{ true: c.green }} /></View>

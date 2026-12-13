@@ -121,6 +121,7 @@ if ! grep -E 'tag=vaqti-tasbeh-lock.*channel=tasbeh4.*vis=PUBLIC' notification-s
   exit 1
 fi
 
+grep -q 'android.title=.*Subhanalloh.* 1 / 33' notification-state.txt
 adb shell input keyevent KEYCODE_HOME
 adb shell cmd statusbar expand-notifications
 sleep 2
@@ -146,11 +147,12 @@ ACTION
   if [[ $kind == tap ]]; then
     adb shell dumpsys notification --noredact > after.txt
     grep -m1 'android.title=.*Subhanalloh' notification-state.txt
-    grep -m1 'android.title=.*Subhanalloh' after.txt
+    grep -m1 'android.title=.*Subhanalloh.* 2 / 33' after.txt
     break
   fi
 done
 adb exec-out screencap -p > shade-screen.png
+[[ $kind == tap ]]
 adb shell cmd statusbar collapse
 adb shell am start -W -n "$package/.MainActivity"
 sleep 2
