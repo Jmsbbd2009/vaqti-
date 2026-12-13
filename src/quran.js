@@ -12,8 +12,8 @@ import {extra} from './topics.js';
 export const reflections = [
   { sura: 94, aya: 5, topic: 'sabr', text: 'Oyat qiyinchilik bilan birga yengillik ham zikr etilishini eslatadi. Uni muayyan vaziyat qachon va qanday yakunlanishi haqida va’da sifatida tushunmasdan, sabr ustida mulohaza qilish mumkin.' },
   { sura: 13, aya: 28, topic: 'xotirjamlik', text: 'Oyat Allohni eslash va qalb xotirjamligi orasidagi bog‘liqlikka e’tibor qaratadi. Bu umumiy ma’no insonni shoshmasdan, o‘z holati ustida mulohaza qilishga undashi mumkin.' },
-  { sura: 39, aya: 53, topic: 'umid', text: 'Oyat Allohning rahmatidan umid uzmaslik mavzusini yoritadi. Uni har bir shaxsiy vaziyatga tayyor hukm sifatida qo‘llamasdan, umid va tavba haqida o‘ylash mumkin.' }
-  ,...extra
+  { sura: 39, aya: 53, topic: 'umid', text: 'Oyat Allohning rahmatidan umid uzmaslik mavzusini yoritadi. Uni har bir shaxsiy vaziyatga tayyor hukm sifatida qo‘llamasdan, umid va tavba haqida o‘ylash mumkin.' },
+  ...extra
 ];
 
 export function orderedSurahs(data) {

@@ -148,13 +148,13 @@ export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
     {scriptOptions}
     {script === 'latin' && <Text style={s.small}>Lotin yozuvi QuranEnc o‘zbekcha tarjimasidan avtomatik ko‘chirildi; asl matn uchun kirillni tanlang.</Text>}
     {!selected ? <>
-      <View style={s.card}><Text style={s.h2}>Oyat ustida mulohaza</Text><Text style={s.small}>Mavzuni yozing yoki tasodifiy tanlash uchun bo‘sh qoldiring. Bu fol yoki bashorat emas.</Text>
+      <View style={[s.card,{borderTopColor:c.gold,borderTopWidth:3,borderRadius:24}]}><Text style={[s.h2,{fontFamily:"serif",fontSize:22}]}>Oyat ustida mulohaza</Text><Text style={s.small}>Mavzuni yozing yoki tasodifiy tanlash uchun bo‘sh qoldiring. Bu fol yoki bashorat emas.</Text>
         <TextInput accessibilityLabel="Holatingiz (ixtiyoriy)" value={situation} editable={!ayahLoading} onChangeText={v=>{setSituation(v);setAyah(null);setError("");}} placeholder="Holatingizni yozing (ixtiyoriy)" placeholderTextColor={c.muted} multiline maxLength={500} style={[s.input, { minHeight: 72, textAlignVertical: 'top', paddingVertical: 10 }]} />
         {button(topic?'Oyat tanlash · '+topic:situation.trim()?'Mavzuni tekshirish':'Tasodifiy oyatni ko‘rish', randomAyah)}{ayahLoading && <ActivityIndicator color={c.green} />}
       </View>
-      {selected && !!error && <Text style={[s.small,{color:"#BD654A"}]}>{error}</Text>}
+      {!!error && <Text style={[s.small,{color:c.text}]}>{error}</Text>}
       {ayah && verseCard(ayah, true)}
-      {!ayah && <Text style={s.small}>{DISCLAIMER}</Text>}
+      {!ayah && <View style={s.wrap}>{['Sabr','Qayg‘u','Oila','Rizq','Ilm','Duo'].map(t=><Pressable key={t} disabled={ayahLoading} onPress={()=>{setSituation(t);setError('')}} style={[s.chip,{borderWidth:1,borderColor:c.line}]}><Text style={s.chipText}>{t}</Text></Pressable>)}</View>}
       <Text style={s.h2}>Suralar — Qur’on tartibida</Text>
       <Text style={s.small}>Surani tanlang. Ro‘yxat internet bo‘lmasa ham ochiladi.</Text>
       <View style={s.card}>{names.map(item => <Pressable key={item.number} accessibilityRole="button" onPress={() => navigate(item.number)} style={s.cityRow}><Text style={s.settingLabel}>{item.number}. {visible(item.name)}</Text></Pressable>)}</View>

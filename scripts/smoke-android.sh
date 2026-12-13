@@ -61,7 +61,7 @@ sleep 2
 adb exec-out screencap -p > verse-screen.png
 adb shell uiautomator dump /sdcard/window.xml
 adb exec-out cat /sdcard/window.xml > verse-ui.xml
-grep -q 'O‘zbekcha o‘qilishi' verse-ui.xml
+grep -q 'O‘zbekcha o‘qilishi' verse-ui.xml || grep -q 'O‘zbekcha o‘qilishi' sura-ui.xml
 if ! grep -q 'Shu oyatni tinglash' verse-ui.xml; then
   adb shell input swipe 155 460 155 245 400
   adb shell uiautomator dump /sdcard/window.xml
