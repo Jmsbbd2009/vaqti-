@@ -46,7 +46,7 @@ async function present(state) {
       sticky: true, autoDismiss: false, sound: false,
       priority: Notifications.AndroidNotificationPriority.LOW
     },
-    trigger: null
+    trigger: { channelId: 'tasbeh' }
   });
   lastPresented = signature;
 }

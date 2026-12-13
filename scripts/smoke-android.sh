@@ -109,7 +109,7 @@ adb shell input tap $coords
 sleep 5
 adb exec-out screencap -p > tasbeh-lock-screen.png
 adb shell dumpsys notification --noredact > notification-state.txt
-if ! grep -q 'vaqti-tasbeh-lock' notification-state.txt; then
+if ! grep -E 'tag=vaqti-tasbeh-lock.*channel=tasbeh' notification-state.txt; then
   adb logcat -d -s ReactNativeJS:E AndroidRuntime:E | tail -80
   echo 'Lock-screen notification was not posted.' >&2
   exit 1
