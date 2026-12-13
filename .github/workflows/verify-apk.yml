@@ -39,6 +39,8 @@ jobs:
           name: Vaqti-Quran-Screens
           path: |
             quran-screen.png
+            scroll-*.png
+            quran-ui.xml
             sura-screen.png
             verse-screen.png
             tasbeh-screen.png

@@ -36,7 +36,8 @@ grep -q 'Oyat ustida mulohaza' quran-ui.xml
 # Open the first sura after scrolling past the reflection card. Its controls
 # must be reachable; otherwise a long sura list can appear to be unresponsive.
 for distance in 270 125 125 125; do
-adb shell input swipe "$((width / 2))" "$((height - 150))" "$((height - 150 - distance))" 400
+adb shell input swipe 12 "$((height - 150))" 12 "$((height - 150 - distance))" 500
+adb exec-out screencap -p > scroll-$distance.png
 sleep 1
 adb shell uiautomator dump /sdcard/window.xml
 adb exec-out cat /sdcard/window.xml > quran-ui.xml
