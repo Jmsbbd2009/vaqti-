@@ -78,7 +78,8 @@ async function load():Promise<Feed>{
   let remote:Source[]|undefined;
   if(endpoint){
     try{
-      const response=await request(endpoint);
+      const anon=process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
+      const response=await request(endpoint,anon?{Authorization:'Bearer '+anon,apikey:anon}:{});
       if(!Array.isArray(response.channels))throw Error('Kanal ma’lumoti yo‘q');
       remote=response.channels;
     }catch{if(!localKey)return backup;}

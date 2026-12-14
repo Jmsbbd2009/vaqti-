@@ -19,16 +19,6 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - run: npm install --package-lock-only --ignore-scripts --no-audit
-      - name: Check resolved packages
-        run: |
-          node - <<'NODE'
-          const before=JSON.parse(require('child_process').execSync('git show HEAD:package-lock.json')).packages;
-          const after=require('./package-lock.json').packages;
-          for(const key of new Set([...Object.keys(before),...Object.keys(after)])){
-            if(JSON.stringify(before[key])!==JSON.stringify(after[key]))console.log('LOCKROW '+JSON.stringify([key,after[key]||null]));
-          }
-          NODE
       - run: npm ci --no-audit
       - run: npm run typecheck
       - run: npm test

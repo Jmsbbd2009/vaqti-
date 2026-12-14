@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,Alert,AppState,FlatList,Linking,Pressable,ScrollView,StyleSheet,Text,View,type ViewToken} from 'react-native';
+import {ActivityIndicator,Alert,AppState,FlatList,Linking,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import YoutubePlayer,{type YoutubeIframeRef} from 'react-native-youtube-iframe';
 import type {Category,Clip} from '../config/channelsWhitelist';
 import {getFeed} from '../services/youtubeFeedService';
@@ -13,6 +13,7 @@ function Video({item,active,width,height}:Props){
   const [failed,setFailed]=useState(false);
   const [play,setPlay]=useState(true);
   const [start,setStart]=useState(item.start);
+  const end=start===item.start?item.end:start+50;
   const [attempt,setAttempt]=useState(0);
   const [ended,setEnded]=useState(false);
   const videoHeight=Math.max(200,Math.ceil(width*9/16));
@@ -25,11 +26,11 @@ function Video({item,active,width,height}:Props){
       busy=true;
       try{
         const t=await player.current.getCurrentTime();
-        if(alive && t>=start+50)player.current?.seekTo(start,true);
+        if(alive && t>=end)player.current?.seekTo(start,true);
       }catch{}finally{busy=false;}
     },500);
     return ()=>{alive=false;clearInterval(id);};
-  },[ready,active,isFullMode,start,failed]);
+  },[ready,active,isFullMode,start,end,failed]);
   useEffect(()=>{
     if(ready||!active)return;
     const id=setTimeout(()=>setFailed(true),18000);
@@ -55,7 +56,7 @@ function Video({item,active,width,height}:Props){
     <Pressable accessibilityRole="button" onPress={toggle} style={styles.main}><Text style={styles.dark}>{isFullMode?'Loopga qaytish':"Davomini shu yerda ko'rish"}</Text></Pressable>
     <Pressable accessibilityRole="link" onPress={open} style={styles.link}><Text style={styles.light}>YouTube'da ochish ↗</Text></Pressable>
   </View>;
-  const small=height<420 && width>=460;
+  const small=height<420 && width>=420;
   const w=small?Math.floor(width*.53):width;
   const h=small?Math.max(200,Math.min(height,Math.ceil(w*9/16))):videoHeight;
   if(width<200||height<200)return <View style={{height,width}}><Text style={styles.light}>Videoni ko‘rish uchun oynani kattalashtiring.</Text></View>;
@@ -72,7 +73,7 @@ function Video({item,active,width,height}:Props){
           }).catch(()=>{});
         }}
         onError={()=>setFailed(true)}
-        onChangeState={state=>{
+        onChangeState={(state:string)=>{
           if(state==='ended'){
             if(isFullMode){setEnded(true);setPlay(false);}
             else restart();
@@ -80,7 +81,7 @@ function Video({item,active,width,height}:Props){
           if(state==='playing')setEnded(false);
         }}/>}
     </View>
-    <ScrollView style={{maxHeight:small?height:Math.max(0,height-h),width:small?width-w:width,flexGrow:0}} nestedScrollEnabled contentContainerStyle={{justifyContent:'center'}}>{actions}</ScrollView>
+    <ScrollView style={{maxHeight:small?height:Math.max(0,height-h),width:small?width-w:width,flexGrow:0}} scrollEnabled={small||height-h<240} nestedScrollEnabled contentContainerStyle={{justifyContent:'center'}}>{actions}</ScrollView>
   </View>;
 }
 export default function ShortsLoopScreen(){
@@ -97,7 +98,7 @@ export default function ShortsLoopScreen(){
     const sub=AppState.addEventListener('change',v=>setForeground(v==='active'));
     return ()=>{live=false;sub.remove();};
   },[refresh]);
-  const visible=useRef(({viewableItems}:{viewableItems:ViewToken[]})=>{
+  const visible=useRef(({viewableItems}:{viewableItems:Array<{index:number|null}>})=>{
     setActiveIndex(viewableItems[0]?.index??-1);
   }).current;
   const config=useRef({itemVisiblePercentThreshold:60}).current;
