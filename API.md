@@ -1,25 +1,24 @@
-# Qur’on API integratsiyasi
+# Vaqti ma’lumot manbalari
 
-Ilovadagi **Qur’on** ekrani [QuranEnc API](https://quranenc.com/uz/home/api/) orqali 114 sura nomini raqam bo‘yicha saralaydi, tanlangan suraning oyatlarini va tasodifiy mulohaza oyatini oladi. Tarjima kaliti `uzbek_rwwad`; manba — QuranEnc, «Ruvvodut tarjama» markazining o‘zbekcha ma’no tarjimasi. Arabcha matn va tarjima API qaytargan holda ko‘rsatiladi. API autentifikatsiya talab qilmaydi.
+## Lenta
 
-| Amal | GET yo‘li | Javob |
-| --- | --- | --- |
-| Sura nomlari | `https://quranenc.com/api/v1/translations/sowar_names?iso_code=uz` | `{"1":"...", ..., "114":"..."}` |
-| Sura oyatlari | `https://quranenc.com/api/v1/translation/sura/uzbek_rwwad/{sura}` | `{"result":[{"sura":"1","aya":"1","arabic_text":"...","translation":"...","footnotes":"..."}]}` |
-| Bitta oyat | `https://quranenc.com/api/v1/translation/aya/uzbek_rwwad/{sura}/{aya}` | `{"result":{"sura":"94","aya":"5","arabic_text":"...","translation":"...","footnotes":"..."}}` |
+YouTube Data API v3 so‘rovlarida kalit `X-Goog-Api-Key` sarlavhasida yuboriladi. Kalit qiymati `.env` ichidagi `EXPO_PUBLIC_YOUTUBE_API_KEY` dan olinadi. Mijoz dasturidagi ommaviy kalitni faqat YouTube Data API uchun cheklash tavsiya etiladi.
 
-`{sura}` — 1–114 oralig‘idagi butun son, `{aya}` — suradagi musbat oyat raqami. API javobi mos raqamlar va matn mavjudligi bo‘yicha tekshiriladi. Xato yoki internet uzilganda matn o‘ylab topilmaydi. Sura nomlari QuranEnc’dan olingan holda ilovaga qo‘shilgan, avval ochilgan oyatlar qurilmada saqlanadi; yangi oyatlar uchun internet kerak.
+| So‘rov | Vazifasi |
+| --- | --- |
+| `GET https://www.googleapis.com/youtube/v3/channels?part=contentDetails&forHandle={handle}` | Kanal ID sini tekshiradi va uploads pleylistini qurilmaga saqlaydi. |
+| `GET https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=5&playlistId={playlistId}` | Kanalning so‘nggi beshta videosi haqidagi ma’lumotni oladi. |
 
-## Qori tilovati
+`src/config/channelsWhitelist.ts` ichida 25 kanalning o‘zgarmas ID si bor. `@MSVRPODCAST` va `@AsoschilarPodcast` topilmasa, tegishli `@msvr_uz` va `@asoschilar` nomlari orqali xuddi shu ID tekshiriladi. Bir kanalning xatosi qolgan natijalarni bekor qilmaydi. Lenta 24 soatga keshlanadi. O‘qish, mehnat, sabr va o‘sishga oid sarlavhalar turli kanallardan birinchi bo‘lib ko‘rsatiladi.
 
-Erkak qori Mishari Rashid Alafasyning oyatma-oyat yozuvi [Al Quran Cloud](https://alquran.cloud/cdn) API’sidagi `GET https://api.alquran.cloud/v1/surah/{sura}/ar.alafasy` javobidan olinadi. Har oyat alohida ijro qilinadi; “Butun surani tinglash” oyatlarni tartib bilan davom ettiradi va faol oyatni ko‘rsatadi. Ilova faqat qaytgan HTTPS audio manzilini ijro qiladi; arabcha matn va o‘zbekcha tarjima QuranEnc’dan alohida olinadi. Gemini TTS Qur’on matnini talaffuz qilish uchun ishlatilmaydi. Hech qanday maxfiy API kaliti APKga yoki ochiq repoga qo‘shilmaydi.
+Kanal tanlovi kelajakdagi videolarni oldindan tasdiqlamaydi. Ro‘yxatni yangilaganda kanal identifikatorlari va amaldagi rasmiy e’lonlarni qayta tekshiring.
 
-## Namoz vaqti
+## Qur’on va Duolar
 
-[AlAdhan Prayer Times API](https://aladhan.com/prayer-times-api) joriy va keyingi oy uchun `GET https://api.aladhan.com/v1/calendar/{year}/{month}?latitude={lat}&longitude={lon}&method=3&school={0|1}&timezonestring=Asia%2FTashkent` orqali chaqiriladi. `method=3` Muslim World League, `school=1` Hanafiy Asr. API jadvali sana, vaqt zonasi va soat shakli bo‘yicha tekshiriladi; mahalliy taxmin API natijasi sifatida ko‘rsatilmaydi. GPS ruxsati berilmasa tanlangan shahar markazi koordinatalari ishlatiladi. Eslatmalar faqat olingan yoki saqlangan API jadvalidan rejalashtiriladi.
+| GET manzili | Vazifasi |
+| --- | --- |
+| `https://api.alquran.cloud/v1/surah` | 114 ta sura raqami, nomi va oyatlar soni |
+| `https://quranenc.com/api/v1/translation/sura/uzbek_rwwad/{sura}` | To‘liq sura uchun arabcha matn va o‘zbekcha ma’no tarjimasi |
+| `https://quranenc.com/api/v1/translation/aya/uzbek_rwwad/{sura}/{oyat}` | Aniq manzil orqali ochiladigan oyat |
 
-## Mulohaza moduli
-
-Tasodifiy tanlov faqat `src/quran.js`dagi qo‘lda tekshiriladigan 13:28, 39:53 va 94:5 oyatlar to‘plamidan olinadi. Oyat arabchasi va tarjimasi har safar manba API’sidan olinadi. Holat matni ixtiyoriy: serverga yuborilmaydi va qurilmada saqlanmaydi. Mulohaza 2–3 gapdan iborat, foydalanuvchiga hukm yoki qat’iy yechim bermaydi. Javobda manba (sura va oyat), arabcha matn, manbasi yozilgan o‘zbekcha tarjima, qisqa mulohaza va tasodifiy tanlov haqidagi eslatma ko‘rsatiladi. Matnni avtomatik “fol” yoki bashorat sifatida talqin qilish yo‘q.
-
-Manba dokumentatsiyasi: [QuranEnc API](https://quranenc.com/uz/home/api/). Tarjima muallifligi: [QuranEnc o‘zbekcha tarjima katalogi](https://quranenc.com/uz/home). API javobidagi kirill tarjima va izohlar o‘zgarmasdan saqlanadi. “O‘zbekcha lotin” avtomatik transliteratsiya bo‘lib, manbaning alohida lotin tarjimasi sifatida taqdim etilmaydi.
+Sura tartibi, oyatlar soni va raqamlar mosligi tekshiriladi. Asl tarjima kirill yozuvida. Lotin ko‘rinishi qurilmada hosil qilinadi. O‘qilgan sura va oyatlar AsyncStorage’da saqlanadi. Qur’oniy duolar manbasi [QuranEnc](https://quranenc.com/uz/home/api/), kundalik duolarda esa manba alohida ko‘rsatiladi. Tanlangan duolarning identifikatorlari `vaqti.duas.saved.1` kaliti bilan saqlanadi. Mulohazada yozilgan holat API so‘roviga qo‘shilmaydi.

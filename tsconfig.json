@@ -10,6 +10,6 @@
   },
   "include": [
     "src/**/*.ts",
-    "src/**/*.tsx"
+    "src/**/*.tsx","admin-app/*.tsx","admin-app/*.ts"
   ]
 }
