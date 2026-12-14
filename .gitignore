@@ -1,7 +1,5 @@
 node_modules/
 .expo/
-dist-check/
-dist/
 android/
 ios/
 *.apk
@@ -11,5 +9,4 @@ ios/
 .env
 .env.*
 !.env.example
-*.p12
-*.jks
+dist/
