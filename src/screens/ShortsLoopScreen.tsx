@@ -98,7 +98,7 @@ export default function ShortsLoopScreen(){
     const sub=AppState.addEventListener('change',v=>setForeground(v==='active'));
     return ()=>{live=false;sub.remove();};
   },[refresh]);
-  const visible=useRef(({viewableItems}:{viewableItems:Array<{index:number|null}>})=>{
+  const visible=useRef(({viewableItems}:{viewableItems:ReadonlyArray<{index?:number|null}>})=>{
     setActiveIndex(viewableItems[0]?.index??-1);
   }).current;
   const config=useRef({itemVisiblePercentThreshold:60}).current;
