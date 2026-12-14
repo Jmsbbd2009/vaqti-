@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
+report_failure(){
+  echo "Android check failed at $1"
+  adb logcat -d -s ReactNativeJS:E AndroidRuntime:E | tail -45
+  adb shell uiautomator dump /sdcard/fail.xml
+  adb exec-out cat /sdcard/fail.xml | python3 -c 'import sys,xml.etree.ElementTree as e;print([(n.get("text"),n.get("content-desc")) for n in e.fromstring(sys.stdin.read()).iter("node") if n.get("text") or n.get("content-desc")][:28])'
+}
+trap 'report_failure $LINENO' ERR
 
 apk='android/app/build/outputs/apk/release/app-release.apk'
 package='vaqti.app'
@@ -49,7 +56,14 @@ sleep 2
 adb exec-out screencap -p > duas-screen.png
 adb shell uiautomator dump /sdcard/window.xml
 adb exec-out cat /sdcard/window.xml > duas-ui.xml
-grep -q 'Nusxalash' duas-ui.xml
+grep -q 'Saqlanganlar' duas-ui.xml
+if ! grep -q 'Nusxalash' duas-ui.xml; then
+  adb shell input swipe 50 "$((height-165))" 50 "$((height-540))" 450
+  sleep 1
+  adb shell uiautomator dump /sdcard/window.xml
+  adb exec-out cat /sdcard/window.xml > duas-ui.xml
+  grep -q 'Nusxalash' duas-ui.xml
+fi
 adb shell input tap "$((width * 9 / 12))" "$((height - 85))"
 sleep 6
 adb exec-out screencap -p > feed-screen.png

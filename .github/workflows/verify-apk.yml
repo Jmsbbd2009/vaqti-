@@ -19,8 +19,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.build || '49117195532' }}
-          name: Vaqti-3.5.0-APK
+          run-id: ${{ inputs.build || '49285933644' }}
+          name: Vaqti-3.9.0-APK
           path: android/app/build/outputs/apk/release
       - name: Enable KVM
         run: |
@@ -39,6 +39,8 @@ jobs:
           name: Vaqti-Quran-Screens
           path: |
             quran-screen.png
+            duas-screen.png
+            feed-screen.png
             scroll-*.png
             quran-ui.xml
             sura-screen.png
