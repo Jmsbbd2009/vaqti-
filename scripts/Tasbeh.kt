@@ -1,4 +1,4 @@
-package uz.booleanteam.vaqti3
+package vaqti.app
 
 import android.app.*
 import android.content.*
@@ -19,7 +19,7 @@ private fun show(c: Context) {
     })
   }
   val name=p.getString("name","") ?: ""
-  val total=p.getInt("base",0)+p.getInt("pending:$name",0)
+  val total=p.getInt("base",0)
   val goal=p.getInt("goal",33)
   val tap=PendingIntent.getBroadcast(c,341,Intent(c,TasbehReceiver::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   val b=if(android.os.Build.VERSION.SDK_INT>=26) Notification.Builder(c,"tasbeh4") else Notification.Builder(c)
@@ -33,8 +33,14 @@ class TasbehReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val p=prefs(context)
     if (!p.getBoolean("on",false)) return
-    val k="pending:"+p.getString("name","")
-    p.edit().putInt(k,p.getInt(k,0)+1).commit()
+    val name=p.getString("name","") ?: ""
+    val order=(p.getString("order","") ?: "").split('|').filter { it.isNotEmpty() }
+    val next=p.getInt("base",0)+1
+    val edit=p.edit().putInt("pending",p.getInt("pending",0)+1)
+    if(order.isNotEmpty() && next>=33) {
+      edit.putString("name",order[(order.indexOf(name)+1)%order.size]).putInt("base",0)
+    } else edit.putInt("base",next)
+    edit.commit()
     show(context)
   }
 }
@@ -54,23 +60,18 @@ class TasbehModule(val ctx: ReactApplicationContext): ReactContextBaseJavaModule
     pool.release()
     super.invalidate()
   }
-  @ReactMethod fun sync(on:Boolean,name:String,count:Int,goal:Int) {
+  @ReactMethod fun sync(on:Boolean,name:String,count:Int,goal:Int,order:String) {
     ctx.runOnUiQueueThread {
-      prefs(ctx).edit().putBoolean("on",on).putString("name",name).putInt("base",count).putInt("goal",goal).apply()
+      if(on && prefs(ctx).getInt("pending",0)>0) return@runOnUiQueueThread
+      prefs(ctx).edit().putString("order",order).putBoolean("on",on).putString("name",name).putInt("base",count).putInt("goal",goal).apply()
       show(ctx)
     }
   }
   @ReactMethod fun take(promise:Promise) {
     ctx.runOnUiQueueThread {
       val p=prefs(ctx)
-      val edit=p.edit()
-      val result=Arguments.createMap()
-      for ((k,v) in p.all) if(k.startsWith("pending:") && v is Int) {
-        result.putInt(k.removePrefix("pending:"),v)
-        if(k=="pending:"+p.getString("name","")) edit.putInt("base",p.getInt("base",0)+v)
-        edit.remove(k)
-      }
-      edit.commit()
+      val result=p.getInt("pending",0)
+      p.edit().remove("pending").commit()
       promise.resolve(result)
     }
   }

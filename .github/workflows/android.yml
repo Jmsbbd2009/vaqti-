@@ -26,17 +26,17 @@ jobs:
       - run: cd android && ./gradlew :app:bundleRelease :app:assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: Vaqti-3.7.0-Bundle
+          name: Vaqti-3.8.0-Bundle
           path: android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
       - name: Verify bundled app
         run: |
           unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -F assets/index.android.bundle
           aapt_path=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)
-          "$aapt_path" dump badging android/app/build/outputs/apk/release/app-release.apk | grep -F "package: name='uz.booleanteam.vaqti3'"
+          "$aapt_path" dump badging android/app/build/outputs/apk/release/app-release.apk | grep -F "package: name='vaqti.app'"
       - uses: actions/upload-artifact@v4
         with:
-          name: Vaqti-3.7.0-APK
+          name: Vaqti-3.8.0-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
       - name: Enable KVM
@@ -61,6 +61,9 @@ jobs:
             verse-screen.png
             tasbeh-screen.png
             focus-screen.png
+            sequence-screen.png
+            seq-ui.xml
+            seq-after.xml
             tasbeh-switch-screen.png
             tasbeh-lock-screen.png
             shade-screen.png

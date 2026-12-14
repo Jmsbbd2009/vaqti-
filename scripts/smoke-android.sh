@@ -2,7 +2,7 @@
 set -euo pipefail
 
 apk='android/app/build/outputs/apk/release/app-release.apk'
-package='uz.booleanteam.vaqti3'
+package='vaqti.app'
 adb install -r "$apk"
 adb shell pm grant "$package" android.permission.ACCESS_COARSE_LOCATION
 adb shell pm grant "$package" android.permission.ACCESS_FINE_LOCATION
@@ -114,7 +114,7 @@ adb shell input keyevent KEYCODE_BACK
 sleep 1
 
 coords=''
-for attempt in {1..12}; do
+for attempt in {1..18}; do
   adb shell input swipe "$((width / 2))" "$((height - 150))" "$((width / 2))" "$((height - 430))" 300
   adb shell uiautomator dump /sdcard/window.xml
   adb exec-out cat /sdcard/window.xml > tasbeh-ui.xml
@@ -195,7 +195,7 @@ adb shell input tap $coords
 sleep 2
 adb shell dumpsys notification --noredact > after-body.txt
 grep -q 'android.title=.*Subhanalloh.* 3 / 33' after-body.txt
-if adb shell dumpsys activity activities | grep -E 'mResumed.*uz.booleanteam.vaqti3|topResumedActivity.*uz.booleanteam.vaqti3'; then
+if adb shell dumpsys activity activities | grep -E 'mResumed.*vaqti.app|topResumedActivity.*vaqti.app'; then
   echo 'Tapping notification body opened the app.' >&2
   exit 1
 fi
@@ -217,3 +217,29 @@ if adb logcat -d -s ReactNativeJS:E AndroidRuntime:E | grep -E 'FATAL EXCEPTION|
   exit 1
 fi
 echo 'Release APK opened Qur’on, counted tasbeh, posted its lock action and opened Qibla without Metro.'
+
+# Exercise the opt-in sequence using actual taps after the notification test.
+adb shell input tap "$((width * 5 / 12))" "$((height - 85))"
+sleep 2
+adb shell uiautomator dump /sdcard/window.xml
+adb exec-out cat /sdcard/window.xml > seq-ui.xml
+read -r mx my tx ty < <(python3 - <<'SEQ'
+import re,xml.etree.ElementTree as ET
+nodes=list(ET.parse('seq-ui.xml').iter('node'))
+def center(label):
+ for a in nodes:
+  if any(a.get(k,'').startswith(label) for k in ['text','content-desc']):
+   l,t,r,b=map(int,re.findall(r'\d+',a.get('bounds')))
+   return (l+r)//2,(t+b)//2
+ raise ValueError(label)
+print(*center('3 zikr'),*center('Tasbeh sanash'))
+SEQ
+)
+adb shell input tap "$mx" "$my"
+sleep 1
+adb shell "for i in \$(seq 1 33); do input tap $tx $ty; sleep 0.18; done"
+sleep 2
+adb exec-out screencap -p > sequence-screen.png
+adb shell uiautomator dump /sdcard/window.xml
+adb exec-out cat /sdcard/window.xml > seq-after.xml
+grep -q 'bir qo‘shish. Alhamdulillah 0 / 33' seq-after.xml

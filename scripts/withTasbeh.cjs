@@ -12,7 +12,7 @@ module.exports=config=>{
  if(!a.contents.includes('add(TasbehPackage())'))throw Error('Package registration failed')
  return c})
  return withDangerousMod(config,['android',async c=>{
- const dir=path.join(c.modRequest.platformProjectRoot,'app/src/main/java/uz/booleanteam/vaqti3')
+ const dir=path.join(c.modRequest.platformProjectRoot,'app/src/main/java/vaqti/app')
  fs.mkdirSync(dir,{recursive:true})
  const raw=path.join(c.modRequest.platformProjectRoot,'app/src/main/res/raw')
  fs.mkdirSync(raw,{recursive:true})

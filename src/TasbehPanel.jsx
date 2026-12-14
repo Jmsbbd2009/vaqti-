@@ -3,7 +3,7 @@ import {Animated,Easing,Modal,NativeModules,Pressable,StatusBar,Switch,Text,Text
 import Svg,{Circle,Defs,Ellipse,RadialGradient,Path,Stop} from 'react-native-svg';
 import {point,roundInfo} from './pearls.js';
 
-const phrases=['سُبْحَانَ اللَّهِ','الْحَمْدُ لِلَّهِ','اللَّهُ أَكْبَرُ','أَسْتَغْفِرُ اللَّهَ'];
+const phrases=['سُبْحَانَ اللَّهِ','الْحَمْدُ لِلَّهِ','اللَّهُ أَكْبَرُ','أَسْتَغْفِرُ اللَّهَ','لَا إِلَٰهَ إِلَّا اللَّهُ','سُبْحَانَ اللَّهِ وَبِحَمْدِهِ','سُبْحَانَ اللَّهِ الْعَظِيمِ'];
 const Pearl=React.memo(function Pearl({size}){
   return <Svg width={size} height={size} viewBox="0 0 100 100">
     <Defs>
@@ -36,17 +36,20 @@ function Strand({motion,scale}){
   </View>
 }
 
-export default function TasbehPanel({ sound,setSound,upcoming,pulse,setPulse,mark,onMark,onUndo,s,c,count,goal,zikr,zikrs,goalInput,setGoalInput,onCount,onChoose,onSaveGoal,onReset,lockEnabled,onToggleLock,button }) {
+export default function TasbehPanel({ autoSize,autoStep,setMode,sound,setSound,upcoming,pulse,setPulse,mark,onMark,onUndo,s,c,count,goal,zikr,zikrs,goalInput,setGoalInput,onCount,onChoose,onSaveGoal,onReset,lockEnabled,onToggleLock,button }) {
   const [focus,setFocus]=useState(false);
   const {width,height}=useWindowDimensions();
   const motion=useRef(new Animated.Value(1)).current;
-  const {round,pos,done}=roundInfo(count,goal);
+  const order=zikrs.slice(0,autoSize);
+  const next=order[(order.indexOf(zikr)+1)%order.length];
+  if(autoSize) goal=33;
+  const {round,pos,done}=autoSize?{round:order.indexOf(zikr)+1,pos:autoStep,done:false}:roundInfo(count,goal);
   const remaining=goal-pos;
   function tap(){
     onCount();
     motion.setValue(0);
     Animated.timing(motion,{toValue:1,duration:190,easing:Easing.out(Easing.quad),useNativeDriver:true}).start();
-    if(sound) NativeModules.VaqtiCounter?.click?.((count+1)%goal===0);
+    if(sound) NativeModules.VaqtiCounter?.click?.(autoSize?autoStep===32:(count+1)%goal===0);
   }
   const choices=(values,active,choose)=><View style={s.wrap}>{values.map(v=><Pressable key={v} accessibilityRole="button" accessibilityState={{selected:active===v}} style={[s.chip,active===v&&s.chipActive]} onPress={()=>choose(v)}><Text style={[s.chipText,active===v&&s.chipTextActive]}>{v||'O‘chiq'}</Text></Pressable>)}</View>;
   function stage(full){
@@ -57,11 +60,11 @@ export default function TasbehPanel({ sound,setSound,upcoming,pulse,setPulse,mar
         <Strand motion={motion} scale={scale}/>
         <View style={{position:'absolute',left:20*scale,top:12*scale,width:172*scale}}>
           <Text numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={{color:'#fff',fontSize:36*scale,fontVariant:['tabular-nums']}}>{pos}<Text style={{fontSize:18*scale,color:'#C9C6C2'}}> / {goal}</Text></Text>
-          <Text allowFontScaling={false} style={{color:'#D9C49E',fontSize:13*scale}}>{round}-davra{done?'  ✓':''}</Text>
+          <Text allowFontScaling={false} style={{color:'#D9C49E',fontSize:13*scale}}>{autoSize ? round+' / '+autoSize+' zikr' : round+'-davra'}{done?'  ✓':''}</Text>
         </View>
         <View style={{position:'absolute',right:10*scale,top:125*scale,width:181*scale,alignItems:'center'}}>
           <Text numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={{fontSize:24*scale,color:'#FFF9EF',lineHeight:44*scale}}>{phrases[zikrs.indexOf(zikr)]}</Text>
-          <Text allowFontScaling={false} style={{color:'#fff',fontSize:17*scale}}>{zikr}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={{color:'#fff',fontSize:17*scale}}>{zikr}</Text>
           <Text allowFontScaling={false} style={{color:'#BEB7AB',fontSize:12*scale,marginTop:7*scale}}>Jami  {count}</Text>
         </View>
       </View>
@@ -75,7 +78,7 @@ export default function TasbehPanel({ sound,setSound,upcoming,pulse,setPulse,mar
         {control('To‘liq ekran  ↗',()=>setFocus(true))}
       </View>
       {!focus && stage(false)}
-      <Text style={{color:'#aaa6a0',textAlign:'center',paddingBottom:19,fontSize:12}}>{done?'Davra tugadi. Davom etish uchun teging':'Har tegishda bir dona o‘tadi'}</Text>
+      <Text style={{color:'#aaa6a0',textAlign:'center',paddingBottom:19,fontSize:12}}>{autoSize?'Keyingi zikr · '+next:done?'Davra tugadi. Davom etish uchun teging':'Har tegishda bir dona o‘tadi'}</Text>
     </View>
     <Modal visible={focus} animationType="fade" onRequestClose={()=>setFocus(false)}>
       <View style={{flex:1,backgroundColor:'#000'}}>
@@ -83,6 +86,11 @@ export default function TasbehPanel({ sound,setSound,upcoming,pulse,setPulse,mar
           <View style={{position:'absolute',top:22,left:10}}>{control('‹   Qaytish',()=>setFocus(false))}</View></>}
       </View>
     </Modal>
+    <View>
+      <Text style={s.settingLabel}>33 tadan keyin avtomatik o‘tish</Text>
+      {choices(['O‘chiq','3 zikr','Barchasi'],autoSize===3?'3 zikr':autoSize?'Barchasi':'O‘chiq',v=>setMode(v==='3 zikr'?3:v==='Barchasi'?zikrs.length:0))}
+      <Text style={s.small}>{autoSize?order.join(' → ')+' ↻':'Zikrni o‘zingiz almashtirasiz.'}</Text>
+    </View>
     {choices(zikrs,zikr,onChoose)}
     <View style={s.card}>
       <Text style={s.h2}>Sanoq belgisi</Text>
@@ -93,7 +101,7 @@ export default function TasbehPanel({ sound,setSound,upcoming,pulse,setPulse,mar
       <Text style={s.settingLabel}>Kuchli tebranish oralig‘i</Text>
       {choices([0,7,10,33],pulse,setPulse)}
     </View>
-    <View style={s.card}><Text style={s.h2}>Maqsadni moslash</Text><View style={s.wrap}><TextInput accessibilityLabel="Davra maqsadi" keyboardType="number-pad" value={goalInput} onChangeText={setGoalInput} style={[s.input, { width: 105, textAlign: 'center' }]}/>{button('Saqlash', onSaveGoal, true)}{button('Nolga tushirish', onReset, true)}</View></View>
+    <View style={s.card}><Text style={s.h2}>{autoSize?"Har bir zikr 33 marta":"Maqsadni moslash"}</Text><View style={s.wrap}>{!autoSize && <><TextInput accessibilityLabel="Davra maqsadi" keyboardType="number-pad" value={goalInput} onChangeText={setGoalInput} style={[s.input, { width: 105, textAlign: 'center' }]}/>{button('Saqlash', onSaveGoal, true)}</>}{button('Nolga tushirish', onReset, true)}</View></View>
     <View style={s.card}><View style={s.setting}><View style={{ flex: 1 }}><Text style={s.settingLabel}>Qulf ekranida tasbeh</Text><Text style={s.small}>Bildirishnomani bosib sanash</Text></View><Switch value={lockEnabled} onValueChange={onToggleLock} trackColor={{ true: c.green }}/></View><Text style={s.small}>Qulf ekranidagi ko‘rinishni telefon sozlamalari belgilaydi.</Text></View>
   </>;
 }

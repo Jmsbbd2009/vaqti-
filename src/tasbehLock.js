@@ -1,8 +1,10 @@
 import {NativeModules, Platform} from 'react-native';
+import {sequence,advance} from './sequence.js';
 const counter=NativeModules.VaqtiCounter;
 let last;
 export function syncLockTasbeh(state) {
-  const values=[!!state.lockTasbehEnabled,state.zikr,Number(state.counts[state.zikr])||0,Math.max(1,Math.floor(state.goal))];
+  const order=sequence(state);
+  const values=[!!state.lockTasbehEnabled,state.zikr,order.length?state.autoStep:Number(state.counts[state.zikr])||0,order.length?33:Math.max(1,Math.floor(state.goal)),order.join('|')];
   const key=JSON.stringify(values);
   if (last!==key && Platform.OS==='android') {
     counter.sync(...values);
@@ -11,11 +13,9 @@ export function syncLockTasbeh(state) {
 }
 export async function mergeLockCounts(setState) {
   if(Platform.OS!=='android') return;
-  const pending=await counter.take();
-  if(!Object.keys(pending).length)return;
-  setState(old=>{
-    const counts={...old.counts};
-    for(const [name,n] of Object.entries(pending))counts[name]=(Number(counts[name])||0)+n;
-    return {...old,counts};
-  });
+  const n=await counter.take();
+  if(n>0) {
+    last=null;
+    setState(old=>advance(old,n));
+  }
 }
