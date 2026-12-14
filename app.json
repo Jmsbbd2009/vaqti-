@@ -3,7 +3,7 @@
     "name": "Vaqti",
     "slug": "vaqti",
     "scheme": "vaqti",
-    "version": "3.8.0",
+    "version": "3.9.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
@@ -14,7 +14,7 @@
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.ACCESS_COARSE_LOCATION"
       ],
-      "versionCode": 11,
+      "versionCode": 12,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000000"

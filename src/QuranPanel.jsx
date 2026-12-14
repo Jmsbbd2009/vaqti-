@@ -12,6 +12,7 @@ import {findTopic} from './topics.js';
 const verseCache = number => `quran-sura-${number}-uzbek-rwwad-v1`;
 
 export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
+  const [query,setQuery]=useState('');
   const [names, setNames] = useState(offlineSurahNames), [selected, setSelected] = useState(null);
   const [verses, setVerses] = useState([]);
   const [error, setError] = useState(''), [loading, setLoading] = useState(false), [playback, setPlayback] = useState(null), [script, setScript] = useState('latin');
@@ -22,8 +23,17 @@ export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
 
   useEffect(() => {
     let active = true;
-    getSurahNames().then(data => { if (active) setNames(data); }).catch(() => {});
-    return () => { active = false; requestRef.current++; player.pause(); };
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),9000);
+    fetch('https://api.alquran.cloud/v1/surah',{signal:controller.signal})
+      .then(r=>r.json()).then(({data})=>{
+        if(!Array.isArray(data)||data.length!==114)throw Error('Suralar olinmadi');
+        const ordered=data.slice().sort((a,b)=>a.number-b.number);
+        if(!ordered.every((x,i)=>x.number===i+1))throw Error('Sura raqami xato');
+        if(active)setNames(ordered.map(x=>({...offlineSurahNames[x.number-1],aliases:[x.name,x.englishName].join(' ')})));
+      }).catch(()=>getSurahNames().then(data=>{if(active)setNames(data);}).catch(()=>{}))
+      .finally(()=>clearTimeout(timer));
+    return () => { active = false; clearTimeout(timer);controller.abort();requestRef.current++; player.pause(); };
   }, [player]);
   useEffect(() => {
     if (!selected) return;
@@ -127,6 +137,9 @@ export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
     finally { busy.current=false; setAyahLoading(false); }
   }
   const nameFor = number => names.find(x => x.number === number)?.name || `${number}-sura`;
+  const normalize=value=>String(value).toLowerCase().replace(/['’‘ʻʼ\s-]/g,'');
+  const term=normalize(query);
+  const matches=names.filter(item=>!term || (/^\d+$/.test(term)?item.number===Number(term):normalize([item.name,uzbekLatin(item.name),item.aliases||''].join(' ')).includes(term)));
   const visible = value => script === 'latin' ? uzbekLatin(value) : value;
   const verseCard = (verse, isReflection = false) => <View key={`${verse.sura}:${verse.aya}`} style={[s.card, playback?.sura === verse.sura && playback.aya === verse.aya && { backgroundColor: c.pale, borderColor: c.gold, borderWidth: 2 }]}>
     <Text style={s.settingLabel}>Manba: {visible(nameFor(verse.sura))} surasi, {verse.sura}:{verse.aya}</Text>
@@ -159,8 +172,10 @@ export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
       {ayah && verseCard(ayah, true)}
       {!ayah && <View style={s.wrap}>{['Sabr','Qayg‘u','Oila','Rizq','Ilm','Duo'].map(t=><Pressable key={t} disabled={ayahLoading} onPress={()=>{setSituation(t);setError('')}} style={[s.chip,{borderWidth:1,borderColor:c.line}]}><Text style={s.chipText}>{t}</Text></Pressable>)}</View>}
       <Text style={s.h2}>Suralar — Qur’on tartibida</Text>
-      <Text style={s.small}>Surani tanlang. Ro‘yxat internet bo‘lmasa ham ochiladi.</Text>
-      <View style={s.card}>{names.map(item => <Pressable key={item.number} accessibilityRole="button" onPress={() => navigate(item.number)} style={s.cityRow}><Text style={s.settingLabel}>{item.number}. {visible(item.name)}</Text></Pressable>)}</View>
+      <TextInput accessibilityLabel="Surani qidirish" placeholder="Sura nomi yoki raqami" placeholderTextColor={c.muted} style={s.input}
+        value={query} onChangeText={setQuery} returnKeyType="go" onSubmitEditing={()=>{if(matches.length)navigate(matches[0].number);}}/>
+      {!matches.length&&<Text style={s.small}>Sura topilmadi. 1–114 oralig‘ida raqam kiriting.</Text>}
+      <View style={s.card}>{matches.map(item => <Pressable key={item.number} accessibilityRole="button" onPress={() => navigate(item.number)} style={s.cityRow}><Text style={s.settingLabel}>{item.number}. {visible(item.name)}</Text></Pressable>)}</View>
     </> : <>
       {button('← Suralar ro‘yxati', () => navigate(null), true)}
       <Text style={s.h2}>{selected}. {visible(nameFor(selected))}</Text>

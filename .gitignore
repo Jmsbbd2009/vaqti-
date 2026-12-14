@@ -7,3 +7,9 @@ ios/
 *.apk
 *.aab
 .DS_Store
+
+.env
+.env.*
+!.env.example
+*.p12
+*.jks

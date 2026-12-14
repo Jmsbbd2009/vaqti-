@@ -19,14 +19,42 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - run: npm install --package-lock-only --ignore-scripts --no-audit
+      - name: Check resolved packages
+        run: |
+          node - <<'NODE'
+          const before=JSON.parse(require('child_process').execSync('git show HEAD:package-lock.json')).packages;
+          const after=require('./package-lock.json').packages;
+          for(const key of new Set([...Object.keys(before),...Object.keys(after)])){
+            if(JSON.stringify(before[key])!==JSON.stringify(after[key]))console.log('LOCKROW '+JSON.stringify([key,after[key]||null]));
+          }
+          NODE
       - run: npm ci --no-audit
+      - run: npm run typecheck
       - run: npm test
       - run: node --check src/reminders.js
       - run: npx expo prebuild --clean --platform android --non-interactive
       - run: cd android && ./gradlew :app:bundleRelease :app:assembleRelease --no-daemon
+      - name: Prepare Play bundle
+        env:
+          UPLOAD_KEY: ${{ secrets.VAQTI_UPLOAD_KEY_BASE64 }}
+          UPLOAD_PASS: ${{ secrets.VAQTI_UPLOAD_PASSWORD }}
+        run: |
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          zip -qd "$aab" 'META-INF/*.RSA' 'META-INF/*.SF' 'META-INF/MANIFEST.MF'
+          if [ -n "$UPLOAD_KEY" ] && [ -n "$UPLOAD_PASS" ]; then
+            umask 077
+            printf '%s' "$UPLOAD_KEY" | base64 -d > "$RUNNER_TEMP/vaqti.p12"
+            trap 'rm -f "$RUNNER_TEMP/vaqti.p12"' EXIT
+            jarsigner -keystore "$RUNNER_TEMP/vaqti.p12" -storetype PKCS12 -storepass:env UPLOAD_PASS "$aab" vaqti-upload
+            jarsigner -verify -strict -keystore "$RUNNER_TEMP/vaqti.p12" -storepass:env UPLOAD_PASS "$aab" vaqti-upload
+            echo 'BUNDLE_KIND=Signed' >> "$GITHUB_ENV"
+          else
+            echo 'BUNDLE_KIND=Unsigned' >> "$GITHUB_ENV"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Vaqti-3.8.0-Bundle
+          name: Vaqti-3.9.0-${{ env.BUNDLE_KIND }}-Bundle
           path: android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
       - name: Verify bundled app
@@ -36,7 +64,7 @@ jobs:
           "$aapt_path" dump badging android/app/build/outputs/apk/release/app-release.apk | grep -F "package: name='vaqti.app'"
       - uses: actions/upload-artifact@v4
         with:
-          name: Vaqti-3.8.0-APK
+          name: Vaqti-3.9.0-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
       - name: Enable KVM
@@ -57,6 +85,8 @@ jobs:
           path: |
             start-screen.png
             quran-screen.png
+            feed-screen.png
+            duas-screen.png
             sura-screen.png
             verse-screen.png
             tasbeh-screen.png

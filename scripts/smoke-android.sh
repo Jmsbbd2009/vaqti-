@@ -34,10 +34,35 @@ adb exec-out screencap -p > quran-screen.png
 adb shell uiautomator dump /sdcard/window.xml
 adb exec-out cat /sdcard/window.xml > quran-ui.xml
 grep -q 'Oyat ustida mulohaza' quran-ui.xml
+tab=$(python3 - <<'PY'
+import re,xml.etree.ElementTree as ET
+for node in ET.parse('quran-ui.xml').iter('node'):
+    if 'Duolar' in [node.get('text'),node.get('content-desc')]:
+        a,b,c,d=map(int,re.findall(r'\d+',node.get('bounds')))
+        print((a+c)//2,(b+d)//2)
+        break
+PY
+)
+test -n "$tab"
+adb shell input tap $tab
+sleep 2
+adb exec-out screencap -p > duas-screen.png
+adb shell uiautomator dump /sdcard/window.xml
+adb exec-out cat /sdcard/window.xml > duas-ui.xml
+grep -q 'Nusxalash' duas-ui.xml
+adb shell input tap "$((width * 9 / 12))" "$((height - 85))"
+sleep 6
+adb exec-out screencap -p > feed-screen.png
+adb shell uiautomator dump /sdcard/window.xml
+adb exec-out cat /sdcard/window.xml > feed-ui.xml
+grep -q 'Hammasi' feed-ui.xml
+grep -q 'Davomini shu yerda' feed-ui.xml
+adb shell input tap "$((width * 7 / 12))" "$((height - 85))"
+sleep 2
 
 # Open the first sura after scrolling past the reflection card. Its controls
 # must be reachable; otherwise a long sura list can appear to be unresponsive.
-for distance in 270 125 125 125; do
+for distance in 270 125 125 125 125 125 125 125; do
 adb shell input swipe 12 "$((height - 150))" 12 "$((height - 150 - distance))" 500
 adb exec-out screencap -p > scroll-$distance.png
 sleep 1
