@@ -1,44 +1,99 @@
-import React, { useRef } from 'react';
-import { Animated, Pressable, Switch, Text, TextInput, View } from 'react-native';
-import Svg, { Circle, Defs, RadialGradient, Path, Stop } from 'react-native-svg';
+import React, {useMemo,useRef,useState} from 'react';
+import {Animated,Easing,Modal,NativeModules,Pressable,StatusBar,Switch,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import Svg,{Circle,Defs,Ellipse,RadialGradient,Path,Stop} from 'react-native-svg';
+import {point,roundInfo} from './pearls.js';
 
 const phrases=['سُبْحَانَ اللَّهِ','الْحَمْدُ لِلَّهِ','اللَّهُ أَكْبَرُ','أَسْتَغْفِرُ اللَّهَ'];
-const points=Array.from({length:11},(_,i)=>{const t=(i-5)*.138;return [164+214*Math.sin(t),258-214*Math.cos(t)]});
-export default function TasbehPanel({ upcoming, pulse, setPulse, mark, onMark, onUndo, s, c, count, goal, zikr, zikrs, goalInput, setGoalInput, onCount, onChoose, onSaveGoal, onReset, lockEnabled, onToggleLock, button }) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const animate = value => Animated.spring(scale, { toValue: value, friction: 7, useNativeDriver: true }).start();
-  const round=Math.floor(count/goal), pos=count%goal;
-  const choices=(values,active,choose)=><View style={s.wrap}>{values.map(v=><Pressable key={v} accessibilityRole="button" accessibilityState={{selected:active===v}} style={[s.chip,active===v&&s.chipActive]} onPress={()=>choose(v)}><Text style={[s.chipText,active===v&&s.chipTextActive]}>{v||'O‘chiq'}</Text></Pressable>)}</View>;
+const Pearl=React.memo(function Pearl({size}){
+  return <Svg width={size} height={size} viewBox="0 0 100 100">
+    <Defs>
+      <RadialGradient id="shell" cx="36%" cy="24%" rx="78%" ry="78%">
+        {['#fffdfa','#f1ede6','#d5d0c8','#aaa69f','#777674','#a29e98'].map((color,i)=>
+          <Stop key={i} offset={[0,.34,.62,.82,.94,1][i]} stopColor={color}/>)}
+      </RadialGradient>
+      <RadialGradient id="lustre" cx="50%" cy="50%" rx="50%" ry="50%">
+        <Stop offset="0" stopColor="#fff" stopOpacity=".85"/><Stop offset="1" stopColor="#fff" stopOpacity="0"/>
+      </RadialGradient>
+    </Defs>
+    <Circle cx="50" cy="50" r="49.5" fill="url(#shell)"/>
+    <Ellipse cx="30" cy="24" rx="23" ry="19" fill="url(#lustre)"/>
+    <Path d="M10 56 Q34 77 62 62 T97 42 Q83 91 47 86 Q21 84 10 56" fill="#fff7ea" opacity=".13"/>
+    <Path d="M64 75 Q77 72 86 60 M70 79 Q79 76 83 70" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".48" fill="none"/>
+  </Svg>
+});
+
+function Strand({motion,scale}){
+  const beads=useMemo(()=>Array.from({length:14},(_,index)=>{
+    const i=index-7, inputRange=[0,.125,.25,.375,.5,.625,.75,.875,1];
+    const axis=n=>motion.interpolate({inputRange,outputRange:inputRange.map(t=>(point(i,t)[n]-23.5)*scale)});
+    return {position:'absolute',top:0,left:0,transform:[{translateX:axis(0)},{translateY:axis(1)}]};
+  }),[motion,scale]);
+  return <View pointerEvents="none" style={{width:360*scale,height:248*scale,overflow:'hidden'}}>
+    <Svg width="100%" height="100%" viewBox="0 0 360 248">
+      <Circle cx="302" cy="492" r="420" stroke="#99938B" strokeWidth="1.15" fill="none"/>
+    </Svg>
+    {beads.map((style,i)=><Animated.View key={i} style={style}><Pearl size={47*scale}/></Animated.View>)}
+  </View>
+}
+
+export default function TasbehPanel({ sound,setSound,upcoming,pulse,setPulse,mark,onMark,onUndo,s,c,count,goal,zikr,zikrs,goalInput,setGoalInput,onCount,onChoose,onSaveGoal,onReset,lockEnabled,onToggleLock,button }) {
+  const [focus,setFocus]=useState(false);
+  const {width,height}=useWindowDimensions();
+  const motion=useRef(new Animated.Value(1)).current;
+  const {round,pos,done}=roundInfo(count,goal);
   const remaining=goal-pos;
-  return <>
-    <Pressable accessibilityRole="button" accessibilityLabel="Tasbeh sanash, bir qo‘shish" onPressIn={()=>animate(.97)} onPressOut={()=>animate(1)} onPress={onCount}
-      style={{backgroundColor:'#061211',borderWidth:1,borderColor:'#355348',borderRadius:28,paddingVertical:18,alignItems:'center',overflow:'hidden'}}>
-      <Text style={{color:'#EAC98B',letterSpacing:2,fontWeight:'700',fontSize:11}}>DAVRA  {round+1}    ·    MAQSAD  {goal}</Text>
-      <Text style={{color:'#FFF9ED',fontSize:32,lineHeight:53}}>{phrases[zikrs.indexOf(zikr)]}</Text>
-      <Text style={{color:'#A5D8C5',fontSize:15}}>{zikr}</Text>
-      <Animated.View style={{width:'100%',transform:[{scale}]}}>
-        <Svg width="100%" height={109} viewBox="0 0 328 116">
-          <Defs>{['ivory','gold'].map((k,j)=><RadialGradient key={k} id={k} cx="34%" cy="28%" rx="74%" ry="74%">
-            <Stop offset="0" stopColor="#fffef8"/><Stop offset=".46" stopColor={j?'#F8CF80':'#E8E4D8'}/><Stop offset=".88" stopColor={j?'#BB7F30':'#A89F90'}/><Stop offset="1" stopColor={j?'#80531E':'#6F716A'}/>
-          </RadialGradient>)}</Defs>
-          <Path d="M-6 126 Q164 -35 334 126" stroke="#AB9670" strokeWidth={2} fill="none"/>
-          {points.map(([x,y],i)=><Circle key={i} cx={x} cy={y} r={i===count%11?14:12} fill={i===count%11?'url(#gold)':'url(#ivory)'}/>)}
-        </Svg>
-      </Animated.View>
-      <Text adjustsFontSizeToFit numberOfLines={1} style={{fontVariant:['tabular-nums'],color:'#FFFBF1',fontSize:52,lineHeight:61,marginTop:-46,fontWeight:'300'}}>{count}</Text>
-      <Text style={{color:'#B5D8CA',fontSize:13}}>Teging  +1   ·   {remaining} ta qoldi</Text>
+  function tap(){
+    onCount();
+    motion.setValue(0);
+    Animated.timing(motion,{toValue:1,duration:190,easing:Easing.out(Easing.quad),useNativeDriver:true}).start();
+    if(sound) NativeModules.VaqtiCounter?.click?.((count+1)%goal===0);
+  }
+  const choices=(values,active,choose)=><View style={s.wrap}>{values.map(v=><Pressable key={v} accessibilityRole="button" accessibilityState={{selected:active===v}} style={[s.chip,active===v&&s.chipActive]} onPress={()=>choose(v)}><Text style={[s.chipText,active===v&&s.chipTextActive]}>{v||'O‘chiq'}</Text></Pressable>)}</View>;
+  function stage(full){
+    const scale=Math.min(width/360,full?(height-60)/248:1.6);
+    return <Pressable accessibilityRole="button" accessibilityLabel={'Tasbeh sanash, bir qo‘shish. '+zikr+' '+pos+' / '+goal} onPress={tap}
+      style={{backgroundColor:'#000',justifyContent:'center',alignItems:'center',height:full?'100%':248*scale+42}}>
+      <View pointerEvents="none" style={{width:360*scale,height:248*scale}}>
+        <Strand motion={motion} scale={scale}/>
+        <View style={{position:'absolute',left:20*scale,top:12*scale,width:172*scale}}>
+          <Text numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={{color:'#fff',fontSize:36*scale,fontVariant:['tabular-nums']}}>{pos}<Text style={{fontSize:18*scale,color:'#C9C6C2'}}> / {goal}</Text></Text>
+          <Text allowFontScaling={false} style={{color:'#D9C49E',fontSize:13*scale}}>{round}-davra{done?'  ✓':''}</Text>
+        </View>
+        <View style={{position:'absolute',right:10*scale,top:125*scale,width:181*scale,alignItems:'center'}}>
+          <Text numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={{fontSize:24*scale,color:'#FFF9EF',lineHeight:44*scale}}>{phrases[zikrs.indexOf(zikr)]}</Text>
+          <Text allowFontScaling={false} style={{color:'#fff',fontSize:17*scale}}>{zikr}</Text>
+          <Text allowFontScaling={false} style={{color:'#BEB7AB',fontSize:12*scale,marginTop:7*scale}}>Jami  {count}</Text>
+        </View>
+      </View>
     </Pressable>
+  }
+  const control=(label,action)=><Pressable accessibilityRole="button" onPress={action} style={{padding:14}}><Text style={{color:'#F4E6CC',fontSize:14}}>{label}</Text></Pressable>;
+  return <>
+    <View style={{marginHorizontal:-20,marginTop:-20,backgroundColor:'#000'}}>
+      <View style={{paddingHorizontal:7,flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
+        {control(sound?'Ovoz  ·  Yoniq':'Ovoz  ·  O‘chiq',()=>setSound(!sound))}
+        {control('To‘liq ekran  ↗',()=>setFocus(true))}
+      </View>
+      {!focus && stage(false)}
+      <Text style={{color:'#aaa6a0',textAlign:'center',paddingBottom:19,fontSize:12}}>{done?'Davra tugadi. Davom etish uchun teging':'Har tegishda bir dona o‘tadi'}</Text>
+    </View>
+    <Modal visible={focus} animationType="fade" onRequestClose={()=>setFocus(false)}>
+      <View style={{flex:1,backgroundColor:'#000'}}>
+        {focus && <><StatusBar hidden/>{stage(true)}
+          <View style={{position:'absolute',top:22,left:10}}>{control('‹   Qaytish',()=>setFocus(false))}</View></>}
+      </View>
+    </Modal>
     {choices(zikrs,zikr,onChoose)}
     <View style={s.card}>
       <Text style={s.h2}>Sanoq belgisi</Text>
       <Text style={s.body}>Belgilangan joydan beri  +{Math.max(0,count-mark)}</Text>
       <Text style={s.small}>Jami sanoqni saqlab, shu yerdan alohida hisob boshlang. Har bir zikrning belgisi alohida.</Text>
       <View style={s.wrap}>{button('Belgi qo‘yish',onMark,true)}{button('−1 qaytarish',onUndo,true)}</View>
-      {upcoming && <Text style={s.body}>{upcoming.name}gacha {Math.ceil(upcoming.remaining)} daqiqa. Shu davrani tugatish uchun daqiqasiga taxminan {Math.ceil(remaining/Math.max(1,upcoming.remaining))} ta.</Text>}
+      {upcoming && !done && <Text style={s.body}>{upcoming.name}gacha {Math.ceil(upcoming.remaining)} daqiqa. Shu davrani tugatish uchun daqiqasiga taxminan {Math.ceil(remaining/Math.max(1,upcoming.remaining))} ta.</Text>}
       <Text style={s.settingLabel}>Kuchli tebranish oralig‘i</Text>
       {choices([0,7,10,33],pulse,setPulse)}
     </View>
-    <View style={s.card}><Text style={s.h2}>Maqsadni moslash</Text><View style={s.wrap}><TextInput accessibilityLabel="Kunlik maqsad" keyboardType="number-pad" value={goalInput} onChangeText={setGoalInput} style={[s.input, { width: 105, textAlign: 'center' }]}/>{button('Saqlash', onSaveGoal, true)}{button('Nolga tushirish', onReset, true)}</View></View>
+    <View style={s.card}><Text style={s.h2}>Maqsadni moslash</Text><View style={s.wrap}><TextInput accessibilityLabel="Davra maqsadi" keyboardType="number-pad" value={goalInput} onChangeText={setGoalInput} style={[s.input, { width: 105, textAlign: 'center' }]}/>{button('Saqlash', onSaveGoal, true)}{button('Nolga tushirish', onReset, true)}</View></View>
     <View style={s.card}><View style={s.setting}><View style={{ flex: 1 }}><Text style={s.settingLabel}>Qulf ekranida tasbeh</Text><Text style={s.small}>Bildirishnomani bosib sanash</Text></View><Switch value={lockEnabled} onValueChange={onToggleLock} trackColor={{ true: c.green }}/></View><Text style={s.small}>Qulf ekranidagi ko‘rinishni telefon sozlamalari belgilaydi.</Text></View>
   </>;
 }

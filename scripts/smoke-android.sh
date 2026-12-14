@@ -94,9 +94,27 @@ PY
 if [[ -z "$coords" ]]; then echo 'Tasbeh counter was not tappable.' >&2; exit 1; fi
 adb shell input tap $coords
 sleep 1
+full=$(python3 - <<'PY'
+import re,xml.etree.ElementTree as ET
+for node in ET.parse('tasbeh-ui.xml').iter('node'):
+    if 'To‘liq ekran' in (node.get('text','') + node.get('content-desc','')):
+        l,t,r,b=map(int,re.findall(r'\d+',node.get('bounds')))
+        print((l+r)//2,(t+b)//2)
+        break
+PY
+)
+[[ -n "$full" ]]
+adb shell input tap $full
+sleep 2
+adb exec-out screencap -p > focus-screen.png
+adb shell uiautomator dump /sdcard/window.xml
+adb exec-out cat /sdcard/window.xml > focus-ui.xml
+grep -q 'Qaytish' focus-ui.xml
+adb shell input keyevent KEYCODE_BACK
+sleep 1
 
 coords=''
-for attempt in 1 2 3 4 5 6; do
+for attempt in {1..12}; do
   adb shell input swipe "$((width / 2))" "$((height - 150))" "$((width / 2))" "$((height - 430))" 300
   adb shell uiautomator dump /sdcard/window.xml
   adb exec-out cat /sdcard/window.xml > tasbeh-ui.xml

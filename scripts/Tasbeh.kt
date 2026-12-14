@@ -40,6 +40,20 @@ class TasbehReceiver : BroadcastReceiver() {
 }
 class TasbehModule(val ctx: ReactApplicationContext): ReactContextBaseJavaModule(ctx) {
   override fun getName()="VaqtiCounter"
+  private val pool=android.media.SoundPool.Builder().setMaxStreams(4)
+    .setAudioAttributes(android.media.AudioAttributes.Builder()
+      .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+      .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
+  private val bead=pool.load(ctx,R.raw.beadtap,1)
+  @ReactMethod fun click(finish:Boolean) {
+    if (ctx.getSystemService(android.media.AudioManager::class.java).ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) return
+    val rate=if(finish) 0.83f else 0.98f+kotlin.random.Random.nextFloat()*0.06f
+    pool.play(bead,0.8f,0.8f,1,0,rate)
+  }
+  override fun invalidate() {
+    pool.release()
+    super.invalidate()
+  }
   @ReactMethod fun sync(on:Boolean,name:String,count:Int,goal:Int) {
     ctx.runOnUiQueueThread {
       prefs(ctx).edit().putBoolean("on",on).putString("name",name).putInt("base",count).putInt("goal",goal).apply()
