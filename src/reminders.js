@@ -40,7 +40,7 @@ async function schedule(state) {
   }
   return true;
 }
-export function refreshReminders(state) {
+export async function refreshReminders(state) {
   const exact=Platform.OS==='android' && (await Notifications.getExactAlarmPermissionsAsync()).granted;
   const granted=(await Notifications.getPermissionsAsync()).granted;
   const signature = JSON.stringify([granted,exact,new Date().toISOString().slice(0, 10), state.city, state.coords, state.asr, state.offsets, state.pre, state.friday, state.fridayTime, state.sounds, state.enabled, state.timetable,state.wisdomEnabled]);
