@@ -53,6 +53,7 @@ class TasbehModule(val ctx: ReactApplicationContext): ReactContextBaseJavaModule
       val result=Arguments.createMap()
       for ((k,v) in p.all) if(k.startsWith("pending:") && v is Int) {
         result.putInt(k.removePrefix("pending:"),v)
+        if(k=="pending:"+p.getString("name","")) edit.putInt("base",p.getInt("base",0)+v)
         edit.remove(k)
       }
       edit.commit()

@@ -7,10 +7,12 @@ adb install -r "$apk"
 adb shell pm grant "$package" android.permission.ACCESS_COARSE_LOCATION
 adb shell pm grant "$package" android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
+adb shell appops set "$package" SCHEDULE_EXACT_ALARM allow
 adb logcat -c
 adb shell am start -W -n "$package/.MainActivity"
 sleep 20
 
+adb exec-out screencap -p > start-screen.png
 if ! adb shell pidof "$package"; then
   adb logcat -d -s AndroidRuntime:E ReactNativeJS:V ReactNative:V | tail -120
   echo 'Vaqti did not remain running on the emulator.' >&2

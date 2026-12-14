@@ -22,7 +22,12 @@ jobs:
       - run: npm ci --no-audit
       - run: npm test
       - run: npx expo prebuild --clean --platform android --non-interactive
-      - run: cd android && ./gradlew assembleRelease --no-daemon
+      - run: cd android && ./gradlew :app:bundleRelease :app:assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vaqti-3.6.0-Bundle
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
       - name: Verify bundled app
         run: |
           unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -F assets/index.android.bundle
@@ -30,7 +35,7 @@ jobs:
           "$aapt_path" dump badging android/app/build/outputs/apk/release/app-release.apk | grep -F "package: name='uz.booleanteam.vaqti3'"
       - uses: actions/upload-artifact@v4
         with:
-          name: Vaqti-3.5.0-APK
+          name: Vaqti-3.6.0-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
       - name: Enable KVM
@@ -49,6 +54,7 @@ jobs:
         with:
           name: Vaqti-Quran-Screens
           path: |
+            start-screen.png
             quran-screen.png
             sura-screen.png
             verse-screen.png

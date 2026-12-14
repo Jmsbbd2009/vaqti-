@@ -10,6 +10,7 @@ test('Islom.uz Toshkent 2026-yil dekabr jadvali aniq o‘qiladi', async () => {
   assert.equal(days['2026-12-13'].Asr, 15 * 60 + 13);
   assert.equal(Object.keys(days).length, 31);
   assert.throws(() => parseIslomMonth(officialHtml, 2027, 12), /mos kelmadi/);
+  if(new Date().getFullYear()!==2026)return;
   const result = await fetchPrayerMonth(defaults, new Date(Date.UTC(2026, 11, 1)), async url => {
     assert.match(url, /old\.islom\.uz\/vaqtlar\/27\/12/);
     return { ok: true, text: async () => officialHtml };

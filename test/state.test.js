@@ -38,3 +38,11 @@ test('API jadvali bo‘lmasa taxminiy vaqtni haqiqiy jadval deb ko‘rsatmaydi',
   assert.equal(liveTimesFor(state), null);
   assert.deepEqual(reminderEvents(state, Date.UTC(2026, 11, 10, 19, 0), 1), []);
 });
+
+test('eski foydalanuvchi bir marta tungi mavzuga o‘tadi va keyingi tanlovini saqlaydi',()=>{
+ const first=hydrate({dark:false,counts:{Subhanalloh:71},permissionSetupAsked:true});
+ assert.equal(first.dark,true);
+ assert.equal(first.counts.Subhanalloh,71);
+ assert.equal(first.permissionSetupAsked,true);
+ assert.equal(hydrate({...first,dark:false}).dark,false);
+});

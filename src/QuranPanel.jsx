@@ -130,7 +130,7 @@ export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
   const visible = value => script === 'latin' ? uzbekLatin(value) : value;
   const verseCard = (verse, isReflection = false) => <View key={`${verse.sura}:${verse.aya}`} style={[s.card, playback?.sura === verse.sura && playback.aya === verse.aya && { backgroundColor: c.pale, borderColor: c.gold, borderWidth: 2 }]}>
     <Text style={s.settingLabel}>Manba: {visible(nameFor(verse.sura))} surasi, {verse.sura}:{verse.aya}</Text>
-    {playback?.sura === verse.sura && playback.aya === verse.aya && <Text style={{ color: c.green, fontWeight: '800' }}>🔊 Hozir o‘qilayotgan oyat</Text>}
+    {playback?.sura === verse.sura && playback.aya === verse.aya && <Text style={{ color: c.accent, fontWeight: '800' }}>🔊 Hozir o‘qilayotgan oyat</Text>}
     <Text style={s.small}>Arabcha matn:</Text><Text style={s.arabic}>{verse.arabic}</Text>
     <View style={{backgroundColor:c.pale,borderRadius:16,padding:14,gap:7}}><Text style={s.settingLabel}>O‘zbekcha o‘qilishi</Text><Text selectable style={[s.body,{fontSize:18,lineHeight:29}]}>{readings[verse.sura+':'+verse.aya]}</Text><Text style={s.small}>Quran.com · So‘zma-so‘z transliteratsiyadan moslandi. O‘qilishi taxminiy. Talaffuzni tilovatdan tinglang.</Text></View>
     <Text style={s.small}>O‘zbekcha ma’no tarjimasi ({script === 'latin' ? 'lotin' : 'kirill'}): {TRANSLATION_SOURCE}</Text>
@@ -140,7 +140,7 @@ export default function QuranPanel({ s, c, button, onNavigate = () => {} }) {
     <Pressable accessibilityRole="button" accessibilityLabel={`${verse.sura}:${verse.aya} oyat tilovati`} onPress={() => playVerse(verse)} style={s.buttonSecondary}>
       <Text style={[s.buttonTextSecondary, { padding: 12 }]}>{playback?.mode === 'verse' && playback.sura === verse.sura && playback.aya === verse.aya ? (audioStatus.playing ? '⏸ Pauza' : '▶ Davom ettirish') : '▶ Shu oyatni tinglash'}</Text>
     </Pressable>
-    <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`https://quranenc.com/uz/browse/uzbek_rwwad/${verse.sura}`)}><Text style={{ color: c.green, fontWeight: '700', paddingVertical: 8 }}>QuranEnc manbasida ko‘rish ↗</Text></Pressable>
+    <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`https://quranenc.com/uz/browse/uzbek_rwwad/${verse.sura}`)}><Text style={{ color: c.accent, fontWeight: '700', paddingVertical: 8 }}>QuranEnc manbasida ko‘rish ↗</Text></Pressable>
     {isReflection && <Text style={s.small}>{DISCLAIMER}</Text>}
   </View>;
   const scriptOptions = <View style={s.wrap}>

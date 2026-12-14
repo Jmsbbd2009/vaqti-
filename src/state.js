@@ -5,7 +5,7 @@ export const zikrs = ['Subhanalloh', 'Alhamdulillah', 'Allohu akbar', 'Astag‘f
 export const STORE_KEY = 'vaqti-state';
 export const groups = ['Namozdan keyin', 'Ertalab', 'Kechqurun', 'Suralar'];
 export const defaults = {
-  city: 'Toshkent', coords: null, dark: false, travel: false, asr: 2, offsets: {}, timetable: null, locationAsked: false,
+  city: 'Toshkent', coords: null, dark: true, themeVersion: 1, checkpoints: {}, pulseEvery: 10, travel: false, asr: 2, offsets: {}, timetable: null, locationAsked: false,
   notificationAsked: false, notificationTested: false, permissionSetupAsked: false, exactAlarmAsked: false, lockTasbehEnabled: false,
   wisdomEnabled: true, soundVersion: 4, goal: 33, zikr: 'Subhanalloh', counts: {}, duoGroup: groups[0], pre: 15,
   friday: true, fridayTime: '08:30',
@@ -14,7 +14,7 @@ export const defaults = {
 };
 export function hydrate(raw) {
   if (!raw || typeof raw !== 'object') return { ...defaults };
-  return { ...defaults, ...raw, offsets: { ...defaults.offsets, ...raw.offsets },
+  return { ...defaults, ...raw, themeVersion:1, dark:raw.themeVersion ? raw.dark!==false : true, offsets: { ...defaults.offsets, ...raw.offsets },
     counts: { ...raw.counts }, enabled: { ...defaults.enabled, ...raw.enabled },
     sounds: { ...defaults.sounds, ...Object.fromEntries(Object.entries(raw.sounds || {}).map(([k,v])=>[k,raw.soundVersion || v==="off" ? v : "azon"])) } };
 }

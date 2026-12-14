@@ -25,7 +25,7 @@ export function parseIslomMonth(html, year, month) {
     if (columns.length !== 9) continue;
     const day = Number(columns[1]), timestamp = Date.UTC(year, month - 1, day);
     if (!Number.isInteger(day) || day < 1 || day > 31 || new Date(timestamp).getUTCMonth() !== month - 1 || columns[2] !== weekdayUz[new Date(timestamp).getUTCDay()]) throw new Error('Islom.uz jadvali yili yoki kuni mos kelmadi');
-    if (!columns.slice(3).every(x => /^\d{2}:\d{2}$/.test(x))) throw new Error('Islom.uz vaqt formati noto‘g‘ri');
+    if (!columns.slice(3).every(x => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x))) throw new Error('Islom.uz vaqt formati noto‘g‘ri');
     days[`${year}-${pad(month)}-${pad(day)}`] = Object.fromEntries(Object.keys(fields).map((name, i) => [name, Number(columns[i + 3].slice(0, 2)) * 60 + Number(columns[i + 3].slice(3))]));
   }
   if (Object.keys(days).length !== new Date(Date.UTC(year, month, 0)).getUTCDate()) throw new Error('Islom.uz jadvali to‘liq emas');
@@ -37,7 +37,7 @@ export async function fetchPrayerMonth(state, date, fetcher = fetch) {
   const year = date.getUTCFullYear(), month = date.getUTCMonth() + 1;
   // The public Islom.uz page contains the current calendar year. Check its
   // weekday labels before using it so a future January cannot reuse old dates.
-  if (officialCities[state.city] && year === new Date().getFullYear()) {
+  if (officialCities[state.city] && year === new Date(Date.now()+5*3600000).getUTCFullYear()) {
     try {
       const official = await fetcher(`https://old.islom.uz/vaqtlar/${officialCities[state.city]}/${month}`);
       if (official.ok) return { days: parseIslomMonth(await official.text(), year, month), source: PRAYER_SOURCE };

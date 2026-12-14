@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Vaqti Yangi",
+    "name": "Vaqti",
     "slug": "vaqti",
     "scheme": "vaqti",
-    "version": "3.5.0",
+    "version": "3.6.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
@@ -14,11 +14,19 @@
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.ACCESS_COARSE_LOCATION"
       ],
-      "versionCode": 8,
+      "versionCode": 9,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000000"
-      }
+      },
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
+      ]
     },
     "ios": {
       "bundleIdentifier": "uz.booleanteam.vaqti",
@@ -39,7 +47,8 @@
         {
           "sounds": [
             "./assets/signal.wav",
-            "./assets/azon.mp3", "./assets/soft.wav"
+            "./assets/azon.mp3",
+            "./assets/soft.wav"
           ]
         }
       ]
